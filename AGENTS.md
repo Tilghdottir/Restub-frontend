@@ -6,7 +6,7 @@ Restub is the ticket-resale product at `resale.co`: Next.js 15 App Router, React
 
 - `pnpm dev` runs `next dev` on `$PORT` (default `3001`). Do not start Vite or assume a server is running.
 - API base URL: `NEXT_PUBLIC_API_BASE_URL`; defaults to `http://localhost:3000/api` in development and `https://restub.onrender.com/api` in production.
-- Production Next config uses `distDir: "dist"`, `basePath: "/Restub-frontend"`, trailing slashes, and unoptimized images. Preserve `basePath` when adding links or public assets; use `next/link` and avoid host-root URLs.
+- Production Next config uses the default `.next` build directory, a configurable `basePath`, trailing slashes, and unoptimized images. Preserve `basePath` when adding links or public assets; use `next/link` and avoid host-root URLs.
 
 ## Source of truth
 
