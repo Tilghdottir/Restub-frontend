@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { ResourceCard } from "../../../../components/account/AccountPageShell"
+import ResourceCard from "../../../../components/ui/ResourceCard"
 
 export default function AccountSummaryCard({
   label,
@@ -15,22 +15,27 @@ export default function AccountSummaryCard({
   href?: string
 }) {
   const card = (
-    <ResourceCard>
-      <p className="text-[11px] uppercase tracking-wide text-[#292B2F]">
+    <ResourceCard
+      className={`h-full transition-colors ${
+        href ? "hover:border-ink" : ""
+      }`.trim()}
+    >
+      <p className="font-mono-data text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
         {label}
       </p>
-      <p className="mt-2 font-mono-data text-[24px] font-semibold text-[#111111]">
-        {value}
-      </p>
-      <p className="mt-1 text-[11px] text-[#292B2F]">{detail}</p>
+      <p className="mt-2 font-mono-data text-2xl font-bold text-ink">{value}</p>
+      <p className="mt-1 text-xs text-ink-secondary">{detail}</p>
     </ResourceCard>
   )
 
   return href ? (
-    <Link href={href} className="block min-w-[180px] snap-start sm:min-w-0">
+    <Link
+      href={href}
+      className="block min-w-[200px] snap-start rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet sm:min-w-0"
+    >
       {card}
     </Link>
   ) : (
-    <div className="min-w-[180px] snap-start sm:min-w-0">{card}</div>
+    <div className="min-w-[200px] snap-start sm:min-w-0">{card}</div>
   )
 }

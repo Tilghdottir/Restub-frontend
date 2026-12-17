@@ -1,3 +1,4 @@
+import Badge from "../../../../components/ui/Badge"
 import type {
   TicketOcrResult,
   TicketUploadStatus,
@@ -37,39 +38,34 @@ export default function TicketUploadSection({
   onFileChange: (slotIndex: number, file: File | undefined) => void
   onCancelUpload: () => void
 }) {
+  const allComplete = verifiedSlots.length === quantity
+
   return (
-    <div className="mt-5 border-t pt-4" style={{ borderColor: "#E8E9EB" }}>
-      <div className="mb-3 flex items-start justify-between gap-3">
+    <div className="mt-5 border-t border-border pt-5">
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3
-            className="text-[12px] font-semibold"
-            style={{ color: "#111111" }}
-          >
+          <h3 className="font-display text-sm font-bold text-ink">
             Upload ticket evidence
           </h3>
-          <p className="mt-1 text-[12px]" style={{ color: "#62656A" }}>
+          <p className="mt-1 text-xs text-ink-secondary">
             One private PDF, JPEG, or PNG per {isPackage ? "package" : "ticket"}{" "}
             · Up to 5 MB each
           </p>
         </div>
-        <span
-          className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium"
-          style={{
-            backgroundColor:
-              verifiedSlots.length === quantity ? "#E7F4EC" : "#F0F0ED",
-            color: verifiedSlots.length === quantity ? "#22633D" : "#62656A",
-          }}
-          aria-live="polite"
-        >
-          {verifiedSlots.length} of {quantity} complete
+        <span aria-live="polite">
+          <Badge variant={allComplete ? "success" : "neutral"} mono>
+            {verifiedSlots.length} of {quantity} complete
+          </Badge>
         </span>
       </div>
-      <p className="mb-3 text-[11px]" style={{ color: "#62656A" }}>
+
+      <p className="mb-4 text-xs leading-relaxed text-ink-muted">
         Files stay private and are never shown to buyers. Your listing can be
         published after all files are verified or approved through staff review.
         If the issuer cannot verify a file, you can request staff review for the
         unresolved tickets; issuer-verified tickets remain verified.
       </p>
+
       <div className="space-y-3">
         {Array.from({ length: quantity }, (_, index) => {
           const slotIndex = index + 1

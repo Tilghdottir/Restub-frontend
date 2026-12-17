@@ -1,22 +1,15 @@
 "use client"
-// if (active) setListingLoading(false)
-// setStep(2)
-// }
 
-// const handlePay = async (event: React.FormEvent) => {
-//   event.preventDefault()
-
-// setErrors(nextErrors)
-// if (Object.keys(nextErrors).length > 0) return
-/* custom arrow, since appearance-none removes the native one */
 import Link from "next/link"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { Suspense, useEffect, useRef, useState } from "react"
-import BrandLogo from "../../../components/ui/BrandLogo"
+import { Ticket } from "lucide-react"
 import Header from "../../../components/ui/Header"
+import { buttonStyles } from "../../../components/ui/Button"
+import EmptyState from "../../../components/ui/EmptyState"
+import { Skeleton } from "../../../components/ui/Skeleton"
 import CheckoutProgressHeader from "./_components/CheckoutProgressHeader"
 import CheckoutOrderSummary from "./_components/CheckoutOrderSummary"
-import CheckoutOrderConfirmation from "./_components/CheckoutOrderConfirmation"
 import CheckoutReviewSection from "./_components/CheckoutReviewSection"
 import CheckoutContactStep from "./_components/CheckoutContactStep"
 import type { CheckoutIdType } from "./_components/CheckoutIdentityDetails"
@@ -27,7 +20,8 @@ import { isTicketPackage } from "../../../lib/listings/ticket-types"
 import { useSubmitCheckoutMutation } from "../../../lib/orders/rtk"
 import type { ListingDetail } from "../../../lib/listings/models"
 
-const STEPS = ["Review", "Contact Details", "Confirmation"] as const
+const STEPS = ["Review", "Contact Details"] as const
+
 function normalizeNigerianPhone(value: string): string {
   const digits = value.replace(/\D/g, "")
   if (digits.startsWith("234")) return `+${digits}`
@@ -105,8 +99,7 @@ function CheckoutPageContent() {
     void fetchListing(listingIdFromQuery)
       .unwrap()
       .then((nextListing) => {
-        if (controller.signal.aborted) return
-        if (!active) return
+        if (controller.signal.aborted || !active) return
         setListing(nextListing)
         setListingError("")
         setQty((currentQty) => {
@@ -116,8 +109,7 @@ function CheckoutPageContent() {
         })
       })
       .catch((error: unknown) => {
-        if (controller.signal.aborted) return
-        if (!active) return
+        if (controller.signal.aborted || !active) return
         setListingError(
           error instanceof Error
             ? error.message
@@ -156,13 +148,15 @@ function CheckoutPageContent() {
     const next: Record<string, string> = {}
     if (!id_type) next.id_type = "ID type is required"
     if (!id_number.trim()) next.id_number = "ID number is required"
-    else if (!/^\d{11}$/.test(id_number.trim()))
+    else if (!/^\d{11}$/.test(id_number.trim())) {
       next.id_number = "Enter a valid 11-digit number"
+    }
     if (!isValidDateOfBirth(dateOfBirth)) {
       next.dateOfBirth = "Enter a valid date of birth"
     }
-    if (!identityConsent)
+    if (!identityConsent) {
       next.identityConsent = "Consent is required for identity verification"
+    }
     return next
   }
 
@@ -280,26 +274,22 @@ function CheckoutPageContent() {
 
   if (!listingIdFromQuery) {
     return (
-      <div className="min-h-screen bg-[#FAFAF7]">
-        <header
-          className="bg-white border-b"
-          style={{ borderColor: "#E8E9EB" }}
-        >
-          <div className="max-w-4xl mx-auto px-6 h-14 flex items-center gap-4">
-            <BrandLogo width={120} height={28} />
-          </div>
-        </header>
-        <main className="max-w-xl mx-auto px-6 py-16 text-center">
-          <p className="text-[14px] text-[#292B2F]">
-            Checkout requires a backend listing ID. Start from a listing detail
-            page.
-          </p>
-          <Link
-            href="/"
-            className="mt-4 inline-block text-[13px] underline text-[#111111]"
-          >
-            Browse listings
-          </Link>
+      <div className="min-h-screen bg-canvas">
+        <Header />
+        <main className="mx-auto max-w-xl px-4 py-16 sm:px-6">
+          <EmptyState
+            icon={Ticket}
+            title="Checkout unavailable"
+            description="Checkout requires a backend listing ID. Start from a listing detail page."
+            action={
+              <Link
+                href="/"
+                className={buttonStyles({ variant: "primary", size: "md" })}
+              >
+                Browse listings
+              </Link>
+            }
+          />
         </main>
       </div>
     )
@@ -307,10 +297,17 @@ function CheckoutPageContent() {
 
   if (listingLoading) {
     return (
-      <div className="min-h-screen bg-[#FAFAF7]">
-        <Header />
-        <main className="max-w-2xl mx-auto px-6 py-16 text-center text-[14px] text-[#292B2F]">
-          Loading checkout details…
+      <div className="min-h-screen bg-canvas">
+        <CheckoutProgressHeader step={0} steps={STEPS} />
+        <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+          <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_21rem]">
+            <div className="space-y-4">
+              <Skeleton className="h-8 w-56" />
+              <Skeleton className="h-36 w-full rounded-2xl" />
+              <Skeleton className="h-24 w-full rounded-2xl" />
+            </div>
+            <Skeleton className="h-72 w-full rounded-2xl bg-stage/15" />
+          </div>
         </main>
       </div>
     )
@@ -318,18 +315,24 @@ function CheckoutPageContent() {
 
   if (listingError || !listing) {
     return (
-      <div className="min-h-screen bg-[#FAFAF7]">
+      <div className="min-h-screen bg-canvas">
         <Header />
-        <main className="max-w-xl mx-auto px-6 py-16 text-center">
-          <p className="text-[14px] text-[#292B2F]">
-            {listingError || "The selected listing could not be loaded."}
-          </p>
-          <Link
-            href="/"
-            className="mt-4 inline-block text-[13px] underline text-[#111111]"
-          >
-            Back to listings
-          </Link>
+        <main className="mx-auto max-w-xl px-4 py-16 sm:px-6">
+          <EmptyState
+            icon={Ticket}
+            title="Listing unavailable"
+            description={
+              listingError || "The selected listing could not be loaded."
+            }
+            action={
+              <Link
+                href="/"
+                className={buttonStyles({ variant: "primary", size: "md" })}
+              >
+                Back to listings
+              </Link>
+            }
+          />
         </main>
       </div>
     )
@@ -337,128 +340,117 @@ function CheckoutPageContent() {
 
   if (listing.status !== "published" || listing.quantity < 1) {
     return (
-      <div className="min-h-screen bg-[#FAFAF7]">
+      <div className="min-h-screen bg-canvas">
         <Header />
-        <main className="max-w-xl mx-auto px-6 py-16 text-center">
-          <h1 className="text-2xl font-bold text-[#111111]">
-            This listing is no longer available
-          </h1>
-          <p className="mt-3 text-[14px] text-[#292B2F]">
-            Choose another listing to continue.
-          </p>
-          <Link
-            href="/"
-            className="mt-5 inline-block text-[13px] underline text-[#111111]"
-          >
-            Browse listings
-          </Link>
+        <main className="mx-auto max-w-xl px-4 py-16 sm:px-6">
+          <EmptyState
+            icon={Ticket}
+            title="This listing is no longer available"
+            description="Choose another listing to continue."
+            action={
+              <Link
+                href="/"
+                className={buttonStyles({ variant: "primary", size: "md" })}
+              >
+                Browse listings
+              </Link>
+            }
+          />
         </main>
       </div>
     )
   }
 
-  const orderRef = `RC-${Math.random().toString(36).slice(2, 8).toUpperCase()}`
-
   return (
-    <div className="min-h-screen" style={{ backgroundColor: "#FAFAF7" }}>
+    <div className="min-h-screen bg-canvas">
       <CheckoutProgressHeader step={step} steps={STEPS} />
 
-      <div className="max-w-4xl mx-auto px-6 py-8">
-        {step === 2 ? (
-          <CheckoutOrderConfirmation
-            listing={listing}
-            quantity={qty}
-            total={total}
-            orderReference={orderRef}
-          />
-        ) : (
-          <div className="grid md:grid-cols-[1fr_300px] gap-8 items-start">
-            <div>
-              {step === 0 && (
-                <CheckoutReviewSection
-                  listing={listing}
-                  quantity={qty}
-                  onQuantityChange={(quantity) => {
-                    resetIdempotencyKey()
-                    setQty(quantity)
-                  }}
-                  onContinue={() => setStep(1)}
-                />
-              )}
-
-              {step === 1 && (
-                <CheckoutContactStep
-                  firstName={firstName}
-                  lastName={lastName}
-                  email={customerEmail}
-                  phone={phone}
-                  idType={id_type}
-                  dateOfBirth={dateOfBirth}
-                  idNumber={id_number}
-                  identityConsent={identityConsent}
-                  authChecked={authChecked}
-                  isAuthenticated={isAuthenticated}
-                  identityRequired={identityRequired}
-                  errors={errors}
-                  submitError={submitError}
-                  accountKycRequired={accountKycRequired}
-                  loading={loading}
-                  onBack={() => setStep(0)}
-                  onSubmit={handleDetails}
-                  onFirstNameChange={(value) => {
-                    resetIdempotencyKey()
-                    setFirstName(value)
-                  }}
-                  onLastNameChange={(value) => {
-                    resetIdempotencyKey()
-                    setLastName(value)
-                  }}
-                  onEmailChange={(value) => {
-                    resetIdempotencyKey()
-                    setCustomerEmail(value)
-                  }}
-                  onPhoneChange={(value) => {
-                    resetIdempotencyKey()
-                    setPhone(value)
-                  }}
-                  onIdTypeChange={(value) => {
-                    resetIdempotencyKey()
-                    setIdType(value)
-                  }}
-                  onDateOfBirthChange={(value) => {
-                    resetIdempotencyKey()
-                    setDateOfBirth(value)
-                  }}
-                  onIdNumberChange={(value) => {
-                    resetIdempotencyKey()
-                    setIdNumber(value.replace(/\D/g, "").slice(0, 11))
-                  }}
-                  onIdentityConsentChange={(value) => {
-                    resetIdempotencyKey()
-                    setIdentityConsent(value)
-                  }}
-                />
-              )}
-            </div>
-
-            <CheckoutOrderSummary
-              title={listing.title}
-              status={listing.status}
-              quantity={qty}
-              isPackage={isPackage}
-              subtotal={subtotal}
-              total={total}
-            />
+      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+        <div className="grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_21rem]">
+          <div>
+            {step === 0 ? (
+              <CheckoutReviewSection
+                listing={listing}
+                quantity={qty}
+                onQuantityChange={(quantity) => {
+                  resetIdempotencyKey()
+                  setQty(quantity)
+                }}
+                onContinue={() => setStep(1)}
+              />
+            ) : (
+              <CheckoutContactStep
+                firstName={firstName}
+                lastName={lastName}
+                email={customerEmail}
+                phone={phone}
+                idType={id_type}
+                dateOfBirth={dateOfBirth}
+                idNumber={id_number}
+                identityConsent={identityConsent}
+                authChecked={authChecked}
+                isAuthenticated={isAuthenticated}
+                identityRequired={identityRequired}
+                errors={errors}
+                submitError={submitError}
+                accountKycRequired={accountKycRequired}
+                loading={loading}
+                onBack={() => setStep(0)}
+                onSubmit={handleDetails}
+                onFirstNameChange={(value) => {
+                  resetIdempotencyKey()
+                  setFirstName(value)
+                }}
+                onLastNameChange={(value) => {
+                  resetIdempotencyKey()
+                  setLastName(value)
+                }}
+                onEmailChange={(value) => {
+                  resetIdempotencyKey()
+                  setCustomerEmail(value)
+                }}
+                onPhoneChange={(value) => {
+                  resetIdempotencyKey()
+                  setPhone(value)
+                }}
+                onIdTypeChange={(value) => {
+                  resetIdempotencyKey()
+                  setIdType(value)
+                }}
+                onDateOfBirthChange={(value) => {
+                  resetIdempotencyKey()
+                  setDateOfBirth(value)
+                }}
+                onIdNumberChange={(value) => {
+                  resetIdempotencyKey()
+                  setIdNumber(value.replace(/\D/g, "").slice(0, 11))
+                }}
+                onIdentityConsentChange={(value) => {
+                  resetIdempotencyKey()
+                  setIdentityConsent(value)
+                }}
+              />
+            )}
           </div>
-        )}
-      </div>
+
+          <CheckoutOrderSummary
+            title={listing.title}
+            status={listing.status}
+            quantity={qty}
+            isPackage={isPackage}
+            subtotal={subtotal}
+            total={total}
+            note="The order amount is based on the listing price. Your payment provider may add its own processing fee before payment."
+          />
+        </div>
+      </main>
     </div>
   )
 }
 
 export default function CheckoutPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#FAFAF7]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
       <CheckoutPageContent />
     </Suspense>
   )

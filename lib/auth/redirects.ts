@@ -1,4 +1,10 @@
-const LOGIN_PATHS = new Set(["/login", "/admin/login", "/register"])
+const LOGIN_PATHS = new Set([
+  "/login",
+  "/auth/login",
+  "/admin/login",
+  "/organizer/login",
+  "/register",
+])
 
 export function getSafeReturnPath(value: string | null): string | null {
   if (

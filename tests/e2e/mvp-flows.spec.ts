@@ -14,7 +14,7 @@ const listing = {
 const sellerProfile = {
   sub: "mvp-seller",
   email: "seller@example.com",
-  customerType: "individual",
+  userType: "customer",
   permissions: [],
 }
 
@@ -32,6 +32,27 @@ async function fulfillApi(
         : { success: true, data },
     ),
   })
+}
+
+function encodeMockJwt(payload: Record<string, unknown>): string {
+  const header = Buffer.from(
+    JSON.stringify({ alg: "none", typ: "JWT" }),
+  ).toString("base64url")
+  const body = Buffer.from(JSON.stringify(payload)).toString("base64url")
+  return `${header}.${body}.sig`
+}
+
+async function setAuthCookie(
+  page: Page,
+  profile: Record<string, unknown>,
+): Promise<void> {
+  await page.context().addCookies([
+    {
+      name: "restub_access_token",
+      value: encodeMockJwt(profile),
+      url: "http://localhost:3011",
+    },
+  ])
 }
 
 async function mockApi(
@@ -60,7 +81,7 @@ test("buyer completes checkout and sees backend-confirmed payment", async ({
       await fulfillApi(route, {
         sub: "mvp-buyer",
         email: "buyer@example.com",
-        customerType: "individual",
+        userType: "customer",
         permissions: [],
       })
       return
@@ -160,12 +181,23 @@ test("buyer completes checkout and sees backend-confirmed payment", async ({
   expect(checkoutIdempotencyKey).toBeTruthy()
 })
 
+test("unauthenticated visitor to /sell redirects to /login with next parameter", async ({
+  page,
+}) => {
+  await page.goto("/sell")
+  await expect(page).toHaveURL(/\/login\/?\?next=%2Fsell/)
+  await expect(
+    page.getByRole("heading", { name: "Customer sign in" }),
+  ).toBeVisible()
+})
+
 test("seller signs in, creates a draft listing, and reaches ticket upload", async ({
   page,
 }) => {
   let listingPayload: Record<string, unknown> | undefined
   let listingIdempotencyKey: string | undefined
 
+  await setAuthCookie(page, sellerProfile)
   await mockApi(page, async (route, pathname, method) => {
     if (pathname === "/auth/me") {
       await fulfillApi(route, sellerProfile)

@@ -1,23 +1,37 @@
 "use client"
 
+import Link from "next/link"
 import { useEffect, useState } from "react"
-import AccountPageShell, {
-  ResourceCard,
-} from "../../../components/account/AccountPageShell"
+import BuyerPageShell from "../../../components/account/BuyerPageShell"
 import ApiErrorNotice from "../../../components/ui/ApiErrorNotice"
+import Badge from "../../../components/ui/Badge"
+import Button from "../../../components/ui/Button"
+import Dialog from "../../../components/ui/Dialog"
+import ResourceCard from "../../../components/ui/ResourceCard"
+import Select from "../../../components/ui/Select"
+import { Skeleton } from "../../../components/ui/Skeleton"
+import Toast from "../../../components/ui/Toast"
 import { formatNaira } from "../../../lib/money"
 import { useGetAccountSummaryQuery } from "../../../lib/account/rtk"
-import { useRequestRefundMutation } from "../../../lib/account-data/rtk"
+import { useOpenDisputeMutation } from "../../../lib/disputes/rtk"
 import { useGetEscrowOperationStatusQuery } from "../../../lib/orders/rtk"
 import { getApiErrorMessage } from "../../../lib/rtk-api"
 
 export default function RefundPage() {
-  const { data: account, error: accountError } = useGetAccountSummaryQuery()
-  const [requestRefund, { isLoading }] = useRequestRefundMutation()
+  const {
+    data: account,
+    error: accountError,
+    isLoading: accountLoading,
+    refetch: refetchAccount,
+  } = useGetAccountSummaryQuery()
+  const [openDispute, { isLoading }] = useOpenDisputeMutation()
   const [orderId, setOrderId] = useState("")
+  const [reason, setReason] = useState("")
   const [submittedOrderId, setSubmittedOrderId] = useState("")
   const [result, setResult] = useState("")
   const [error, setError] = useState("")
+  const [confirmOpen, setConfirmOpen] = useState(false)
+
   const {
     data: escrowStatus,
     error: escrowError,
@@ -31,7 +45,9 @@ export default function RefundPage() {
         escrowStatus.refundStatus === "pending"),
   )
   const refundableOrders =
-    account?.purchases.filter((order) => order.status === "paid") ?? []
+    account?.purchases.filter(
+      (order) => order.status === "paid" || order.status === "fulfilled",
+    ) ?? []
   const selectedOrder =
     refundableOrders.find((order) => order.id === orderId) ??
     refundableOrders[0]
@@ -44,123 +60,190 @@ export default function RefundPage() {
     return () => clearInterval(interval)
   }, [refundPending, refetchEscrow, submittedOrderId])
 
+  const submitDispute = async () => {
+    if (!selectedOrder) return
+    const trimmedReason = reason.trim()
+    setError("")
+    setResult("")
+    try {
+      await openDispute({
+        orderId: selectedOrder.id,
+        reason: trimmedReason,
+      }).unwrap()
+      setSubmittedOrderId(selectedOrder.id)
+      setReason("")
+      setResult(
+        "Refund dispute submitted. Support will review your order and escrow status.",
+      )
+    } catch (reasonError) {
+      setError(
+        getApiErrorMessage(reasonError, "Unable to submit this refund dispute."),
+      )
+    }
+  }
+
   return (
-    <AccountPageShell eyebrow="Order support" title="Refunds">
+    <BuyerPageShell eyebrow="Order support" title="Refunds & disputes">
       <ApiErrorNotice
         error={accountError}
         fallback="Unable to load your orders."
+        onRetry={() => void refetchAccount()}
       />
-      <ResourceCard>
-        <h2 className="text-[15px] font-semibold" style={{ color: "#111111" }}>
-          Request an order refund
-        </h2>
-        <p className="text-[13px] mt-1 mb-4" style={{ color: "#292B2F" }}>
-          Refund requests are checked against the order’s current escrow state.
-          Provider refunds may take time to settle.
-        </p>
-        {refundableOrders.length === 0 ? (
-          <p className="text-[13px]" style={{ color: "#292B2F" }}>
-            There are no paid orders currently available to request a refund
-            for.
+
+      <div className="space-y-5">
+        <ResourceCard>
+          <h2 className="font-display text-base font-bold text-ink">
+            Open a refund dispute
+          </h2>
+          <p className="mt-1 mb-5 text-sm leading-relaxed text-ink-secondary">
+            Refund requests are reviewed by support against escrow and ticket
+            redemption status. Submit your reason below to place the order
+            escrow under review.
           </p>
-        ) : (
-          <form
-            className="space-y-4"
-            onSubmit={async (event) => {
-              event.preventDefault()
-              if (!selectedOrder) return
-              setError("")
-              setResult("")
-              try {
-                const response = await requestRefund({
-                  orderId: selectedOrder.id,
-                }).unwrap()
-                setSubmittedOrderId(response.orderId)
-                setResult(
-                  `Refund operation status: ${response.status.replace(/_/g, " ")}.`,
-                )
-              } catch (reason) {
-                setError(
-                  getApiErrorMessage(reason, "Unable to request this refund."),
-                )
-              }
-            }}
-          >
-            <label className="block text-[12px] font-medium text-[#111111]">
-              Paid order
-              <select
+
+          {accountLoading ? (
+            <div className="space-y-3" role="status" aria-label="Loading orders">
+              <Skeleton className="h-11 w-full rounded-xl" />
+              <Skeleton className="h-24 w-full rounded-xl" />
+            </div>
+          ) : refundableOrders.length === 0 ? (
+            <p className="rounded-xl border border-border bg-canvas p-4 text-sm text-ink-secondary">
+              There are no paid or fulfilled orders currently available for a
+              refund dispute.
+            </p>
+          ) : (
+            <form
+              className="space-y-4"
+              onSubmit={(event) => {
+                event.preventDefault()
+                if (!selectedOrder) return
+                if (reason.trim().length < 5) {
+                  setError(
+                    "Please provide at least 5 characters explaining your refund request.",
+                  )
+                  return
+                }
+                setError("")
+                setConfirmOpen(true)
+              }}
+            >
+              <Select
+                id="refund-order-select"
+                label="Order"
                 value={selectedOrder?.id ?? ""}
                 onChange={(event) => setOrderId(event.target.value)}
-                className="mt-1.5 w-full border rounded-lg px-4 py-2.5 text-[13px]"
-                style={{
-                  borderColor: "#E8E9EB",
-                  backgroundColor: "#FAFAF7",
-                }}
               >
                 {refundableOrders.map((order) => (
                   <option key={order.id} value={order.id}>
                     {order.eventTitle} · {formatNaira(order.total)}
                   </option>
                 ))}
-              </select>
-            </label>
-            {selectedOrder && (
-              <p
-                className="font-mono-data text-[12px]"
-                style={{ color: "#292B2F" }}
+              </Select>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="refund-reason-textarea"
+                  className="block text-xs font-semibold text-ink"
+                >
+                  Reason for refund
+                </label>
+                <textarea
+                  id="refund-reason-textarea"
+                  required
+                  minLength={5}
+                  maxLength={1000}
+                  rows={3}
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  placeholder="Describe why you are requesting a refund for this order…"
+                  className="w-full rounded-xl border border-border-strong bg-card px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-violet"
+                />
+              </div>
+
+              {selectedOrder ? (
+                <p className="font-mono-data text-xs text-ink-secondary">
+                  Order {selectedOrder.id} · {formatNaira(selectedOrder.total)}{" "}
+                  ·{" "}
+                  <Link
+                    href={`/account/purchases/${encodeURIComponent(selectedOrder.id)}`}
+                    className="font-sans font-semibold text-ink underline decoration-violet underline-offset-4 hover:text-violet"
+                  >
+                    View order details
+                  </Link>
+                </p>
+              ) : null}
+
+              {error ? <Toast variant="danger" message={error} /> : null}
+              {result ? <Toast variant="success" message={result} /> : null}
+
+              <Button
+                type="submit"
+                variant="danger"
+                size="md"
+                disabled={isLoading || !selectedOrder}
               >
-                Order {selectedOrder.id} · {formatNaira(selectedOrder.total)}
-              </p>
-            )}
-            {error && (
-              <p role="alert" className="text-[13px] text-red-800">
-                {error}
-              </p>
-            )}
-            {result && (
-              <p role="status" className="text-[13px] text-green-800">
-                {result}
-              </p>
-            )}
-            <button
-              type="submit"
-              disabled={isLoading || !selectedOrder}
-              className="px-5 py-3 rounded-lg text-[13px] font-semibold disabled:opacity-60"
-              style={{ backgroundColor: "#111111", color: "#FAFAF7" }}
-            >
-              {isLoading ? "Submitting…" : "Submit refund request"}
-            </button>
-          </form>
-        )}
-      </ResourceCard>
-      {submittedOrderId && (
-        <ResourceCard>
-          <h2
-            className="text-[15px] font-semibold"
-            style={{ color: "#111111" }}
-          >
-            Refund status · {submittedOrderId}
-          </h2>
-          {escrowError ? (
-            <p className="text-[13px] mt-2 text-red-800">
-              {getApiErrorMessage(
-                escrowError,
-                "Unable to refresh the refund status.",
-              )}
-            </p>
-          ) : (
-            <p className="text-[13px] mt-2" style={{ color: "#292B2F" }}>
-              {escrowStatus
-                ? `Escrow: ${escrowStatus.escrowStatus.replace(/_/g, " ")} · Refund: ${escrowStatus.refundStatus?.replace(/_/g, " ") ?? "not reported"}`
-                : "Checking the latest provider refund status…"}
-            </p>
+                {isLoading ? "Submitting…" : "Submit refund dispute"}
+              </Button>
+            </form>
           )}
         </ResourceCard>
-      )}
-      <p className="text-[12px]" style={{ color: "#292B2F" }}>
-        Refund history is not currently exposed by the payment API. This page
-        displays the status returned for each submitted request.
-      </p>
-    </AccountPageShell>
+
+        {submittedOrderId ? (
+          <ResourceCard>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-base font-bold text-ink">
+                Order escrow status
+              </h2>
+              <Badge variant="warning" mono>
+                {submittedOrderId}
+              </Badge>
+            </div>
+            {escrowError ? (
+              <div className="mt-3">
+                <ApiErrorNotice
+                  error={escrowError}
+                  fallback="Unable to refresh the escrow status."
+                />
+              </div>
+            ) : (
+              <p className="mt-3 font-mono-data text-xs text-ink-secondary">
+                {escrowStatus
+                  ? `Escrow: ${escrowStatus.escrowStatus.replace(/_/g, " ")} · Refund: ${escrowStatus.refundStatus?.replace(/_/g, " ") ?? "pending review"}`
+                  : "Checking the latest escrow status…"}
+              </p>
+            )}
+          </ResourceCard>
+        ) : null}
+      </div>
+
+      <Dialog
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        title="Submit refund dispute?"
+        description="Opening a dispute freezes escrow settlement for this order while our support team reviews your request."
+        maxWidthClass="max-w-md"
+      >
+        <div className="flex justify-end gap-3">
+          <Button
+            variant="secondary"
+            size="md"
+            autoFocus
+            onClick={() => setConfirmOpen(false)}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            size="md"
+            onClick={() => {
+              setConfirmOpen(false)
+              void submitDispute()
+            }}
+          >
+            Yes, submit dispute
+          </Button>
+        </div>
+      </Dialog>
+    </BuyerPageShell>
   )
 }

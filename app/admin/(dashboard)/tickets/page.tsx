@@ -1,24 +1,28 @@
 "use client"
 
 import { useState } from "react"
-import AccountSidebar from "../../../../components/account/AccountSidebar"
-import ApiErrorNotice from "../../../../components/ui/ApiErrorNotice"
+import { CheckCircle2, RefreshCw, TicketCheck } from "lucide-react"
 import AdminDetail from "../../../../components/admin/AdminDetail"
 import AdminSummaryCard from "../../../../components/admin/AdminSummaryCard"
+import ApiErrorNotice from "../../../../components/ui/ApiErrorNotice"
+import Badge from "../../../../components/ui/Badge"
+import Button from "../../../../components/ui/Button"
+import EmptyState from "../../../../components/ui/EmptyState"
 import { ProtectedRoute } from "../../../../components/ui/ProtectedRoute"
-import TicketReviewQueue from "./_components/TicketReviewQueue"
+import { formatNaira } from "../../../../lib/money"
+import { getApiErrorMessage } from "../../../../lib/rtk-api"
+import {
+  useGetManualReviewEvidenceQuery,
+  useGetManualReviewListingsQuery,
+  useReviewManualListingMutation,
+} from "../../../../lib/listings/rtk"
+import type { ManualReviewDecision } from "../../../../lib/listings/types"
 import TicketEvidencePanel from "./_components/TicketEvidencePanel"
 import TicketReviewDecision, {
   TICKET_REJECTION_REASONS,
   type TicketRejectionReason,
 } from "./_components/TicketReviewDecision"
-import { getApiErrorMessage } from "../../../../lib/rtk-api"
-import {
-  useGetManualReviewListingsQuery,
-  useGetManualReviewEvidenceQuery,
-  useReviewManualListingMutation,
-} from "../../../../lib/listings/rtk"
-import type { ManualReviewDecision } from "../../../../lib/listings/types"
+import TicketReviewQueue from "./_components/TicketReviewQueue"
 
 function formatDate(value: string): string {
   const date = new Date(value)
@@ -42,6 +46,8 @@ function TicketVerificationContent() {
     data: submissions = [],
     error,
     isLoading,
+    isFetching,
+    refetch,
   } = useGetManualReviewListingsQuery()
   const manualReviewDisabled = getApiErrorMessage(error, "")
     .toLowerCase()
@@ -71,6 +77,7 @@ function TicketVerificationContent() {
 
   const decide = async (decision: ManualReviewDecision) => {
     if (!selected) return
+    reviewState.reset()
     const reviewNote =
       decision === "reject" ? `${rejectionReason}: ${note.trim()}` : undefined
     const result = await review({
@@ -95,171 +102,183 @@ function TicketVerificationContent() {
   )
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: "#FAFAF7" }}>
-      <AccountSidebar />
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:ml-64 lg:px-8 lg:py-8">
-        <header className="mb-6">
-          <p className="mb-2 text-[11px] font-medium uppercase tracking-widest text-[#292B2F]">
+    <main className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="font-mono-data text-xs font-semibold tracking-wider text-violet uppercase">
             Admin · Ticket operations
           </p>
-          <h1 className="text-3xl font-bold text-[#111111]">
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
             Ticket verification
           </h1>
-          <p className="mt-2 text-[13px] text-[#292B2F]">
+          <p className="mt-1.5 text-sm text-ink-secondary">
             Review private seller evidence and record an approval or rejection
-            through the backend.
+            decision.
           </p>
-        </header>
+        </div>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => void refetch()}
+          disabled={isFetching}
+        >
+          <RefreshCw
+            className={`size-3.5 ${isFetching ? "animate-spin" : ""}`}
+            aria-hidden="true"
+          />
+          <span>{isFetching ? "Refreshing…" : "Refresh queue"}</span>
+        </Button>
+      </header>
 
-        <div
+      {notice ? (
+        <p
           role="status"
-          className="mb-6 rounded-lg border border-[#E8E9EB] bg-white px-4 py-3 text-[13px] text-[#292B2F]"
+          className="flex items-center gap-2 rounded-xl border border-success-border bg-success-soft px-4 py-3 text-sm font-medium text-success"
         >
-          Live backend queue. Seller names, contact details, event metadata, and
-          barcode-level duplicate signals are not returned by the current review
-          API, so this page shows the available listing and evidence fields
-          only.
-        </div>
+          <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+          <span>{notice}</span>
+        </p>
+      ) : null}
 
-        {notice && (
-          <p
-            role="status"
-            className="mb-5 rounded-lg border border-[#E8E9EB] bg-white px-4 py-3 text-[13px] text-[#111111]"
+      {manualReviewDisabled ? (
+        <p
+          role="alert"
+          className="rounded-xl border border-warning-border bg-warning-soft px-4 py-3 text-sm font-medium text-warning"
+        >
+          Manual ticket review is disabled by the backend
+          (MANUAL_TICKET_REVIEW_ENABLED). The queue and review actions are
+          unavailable until the backend enables this feature.
+        </p>
+      ) : (
+        <ApiErrorNotice
+          error={error}
+          fallback="Unable to load the ticket review queue."
+        />
+      )}
+      <ApiErrorNotice
+        error={evidenceError}
+        fallback="Unable to load private ticket evidence."
+      />
+      <ApiErrorNotice
+        error={reviewState.error}
+        fallback="Unable to save the ticket review decision."
+      />
+
+      <section
+        aria-label="Queue summary"
+        className="grid gap-4 sm:grid-cols-2"
+      >
+        <AdminSummaryCard
+          label="Pending listings"
+          value={error ? "Unavailable" : submissions.length}
+        />
+        <AdminSummaryCard
+          label="Tickets in pending listings"
+          value={error ? "Unavailable" : evidenceCount}
+        />
+      </section>
+
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(300px,0.85fr)_minmax(0,1.5fr)]">
+        <TicketReviewQueue
+          submissions={submissions}
+          selectedId={selected?.id ?? null}
+          isLoading={isLoading}
+          hasError={Boolean(error)}
+          disabled={manualReviewDisabled}
+          onSelect={(submissionId) => {
+            setSelectedId(submissionId)
+            setRejecting(false)
+            setNote("")
+            setNotice("")
+          }}
+        />
+
+        {selected ? (
+          <section
+            aria-labelledby="submission-heading"
+            className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs"
           >
-            {notice}
-          </p>
-        )}
-        {manualReviewDisabled ? (
-          <p
-            role="alert"
-            className="mb-4 rounded-lg border border-[#E8E9EB] bg-white px-4 py-3 text-[13px] text-[#292B2F]"
-          >
-            Manual ticket review is disabled by the backend
-            (MANUAL_TICKET_REVIEW_ENABLED). The queue and review actions are
-            unavailable until the backend enables this feature.
-          </p>
+            <div className="flex flex-col gap-3 border-b border-border p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
+              <div className="min-w-0">
+                <p className="font-mono-data text-xs text-ink-muted">
+                  {selected.id}
+                </p>
+                <h2
+                  id="submission-heading"
+                  className="mt-1 font-display text-xl font-bold text-ink"
+                >
+                  {selected.title}
+                </h2>
+                <p className="mt-1 text-xs text-ink-secondary">
+                  Submitted {formatDate(selected.createdAt)}
+                </p>
+              </div>
+              <Badge variant="warning" className="w-fit shrink-0">
+                Pending review
+              </Badge>
+            </div>
+
+            <dl className="grid gap-x-8 gap-y-5 p-5 sm:grid-cols-2 sm:p-6">
+              <AdminDetail
+                label="Seller account ID"
+                value={selected.ownerId}
+                mono
+              />
+              <AdminDetail
+                label="Partner event ID"
+                value={selected.partnerEventId ?? "Not linked"}
+                mono
+              />
+              <AdminDetail
+                label="Ticket category"
+                value={selected.ticketCategory}
+              />
+              <AdminDetail
+                label="Quantity"
+                value={`${selected.quantity} ${
+                  selected.quantity === 1 ? "ticket" : "tickets"
+                }`}
+                mono
+              />
+              <AdminDetail
+                label="Listing price"
+                value={formatNaira(selected.price)}
+                mono
+              />
+            </dl>
+
+            <TicketEvidencePanel
+              evidence={evidence}
+              isLoading={evidenceLoading}
+              onRefresh={() => void refreshEvidence()}
+              formatDate={formatDate}
+            />
+            <TicketReviewDecision
+              listingTitle={selected.title}
+              rejecting={rejecting}
+              rejectionReason={rejectionReason}
+              note={note}
+              isSaving={reviewState.isLoading}
+              onReasonChange={setRejectionReason}
+              onNoteChange={setNote}
+              onApprove={() => void decide("approve")}
+              onReject={() => void decide("reject")}
+              onBeginReject={() => setRejecting(true)}
+              onCancelReject={() => setRejecting(false)}
+            />
+          </section>
         ) : (
-          <ApiErrorNotice
-            error={error}
-            fallback="Unable to load the ticket review queue."
+          <EmptyState
+            icon={TicketCheck}
+            title={isLoading ? "Loading review details…" : "No listing selected"}
+            description={
+              isLoading
+                ? "Fetching seller submission details."
+                : "Select a pending listing from the queue to inspect private seller evidence."
+            }
           />
         )}
-        <ApiErrorNotice
-          error={evidenceError}
-          fallback="Unable to load private ticket evidence."
-        />
-        <ApiErrorNotice
-          error={reviewState.error}
-          fallback="Unable to save the ticket review decision."
-        />
-
-        <section
-          aria-label="Queue summary"
-          className="mb-6 grid gap-3 sm:grid-cols-2"
-        >
-          <AdminSummaryCard
-            label="Pending listings"
-            value={error ? "Unavailable" : submissions.length}
-          />
-          <AdminSummaryCard
-            label="Tickets in pending listings"
-            value={error ? "Unavailable" : evidenceCount}
-          />
-        </section>
-
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(300px,0.8fr)_minmax(0,1.5fr)]">
-          <TicketReviewQueue
-            submissions={submissions}
-            selectedId={selected?.id ?? null}
-            isLoading={isLoading}
-            hasError={Boolean(error)}
-            disabled={manualReviewDisabled}
-            onSelect={(submissionId) => {
-              setSelectedId(submissionId)
-              setRejecting(false)
-              setNote("")
-              setNotice("")
-            }}
-          />
-
-          {selected ? (
-            <section
-              aria-labelledby="submission-heading"
-              className="rounded-lg border border-[#E8E9EB] bg-white"
-            >
-              <div className="flex flex-col gap-3 border-b border-[#E8E9EB] p-5 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <p className="font-mono-data text-[11px] text-[#292B2F]">
-                    {selected.id}
-                  </p>
-                  <h2
-                    id="submission-heading"
-                    className="mt-1 text-xl font-bold text-[#111111]"
-                  >
-                    {selected.title}
-                  </h2>
-                  <p className="mt-1 text-[13px] text-[#292B2F]">
-                    Submitted {formatDate(selected.createdAt)}
-                  </p>
-                </div>
-                <span className="w-fit rounded-full bg-[#E8E9EB] px-2.5 py-1 text-[11px] font-medium text-[#111111]">
-                  Pending review
-                </span>
-              </div>
-
-              <div className="grid gap-x-8 gap-y-5 p-5 sm:grid-cols-2">
-                <AdminDetail
-                  label="Seller account ID"
-                  value={selected.ownerId}
-                />
-                <AdminDetail
-                  label="Partner event ID"
-                  value={selected.partnerEventId ?? "Not linked"}
-                />
-                <AdminDetail
-                  label="Ticket category"
-                  value={selected.ticketCategory}
-                />
-                <AdminDetail
-                  label="Quantity"
-                  value={`${selected.quantity} ${
-                    selected.quantity === 1 ? "ticket" : "tickets"
-                  }`}
-                />
-                <AdminDetail
-                  label="Listing price"
-                  value={`₦${selected.price.toLocaleString("en-NG")}`}
-                />
-              </div>
-
-              <TicketEvidencePanel
-                evidence={evidence}
-                isLoading={evidenceLoading}
-                onRefresh={() => void refreshEvidence()}
-                formatDate={formatDate}
-              />
-              <TicketReviewDecision
-                rejecting={rejecting}
-                rejectionReason={rejectionReason}
-                note={note}
-                isSaving={reviewState.isLoading}
-                onReasonChange={setRejectionReason}
-                onNoteChange={setNote}
-                onApprove={() => void decide("approve")}
-                onReject={() => void decide("reject")}
-                onBeginReject={() => setRejecting(true)}
-                onCancelReject={() => setRejecting(false)}
-              />
-            </section>
-          ) : (
-            <section className="rounded-lg border border-[#E8E9EB] bg-white p-6 text-[13px] text-[#292B2F]">
-              {isLoading
-                ? "Loading review details…"
-                : "Select a pending listing to review its evidence."}
-            </section>
-          )}
-        </div>
-      </main>
-    </div>
+      </div>
+    </main>
   )
 }

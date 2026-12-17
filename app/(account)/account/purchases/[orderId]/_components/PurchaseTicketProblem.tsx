@@ -1,4 +1,9 @@
-import type { FormEvent } from "react"
+"use client"
+
+import { useState } from "react"
+import Button from "../../../../../../components/ui/Button"
+import Dialog from "../../../../../../components/ui/Dialog"
+import Toast from "../../../../../../components/ui/Toast"
 
 export default function PurchaseTicketProblem({
   orderStatus,
@@ -11,7 +16,7 @@ export default function PurchaseTicketProblem({
   supportMailto,
   onShowForm,
   onReasonChange,
-  onSubmit,
+  onConfirmSubmit,
   onCancel,
 }: {
   orderStatus: string
@@ -24,103 +29,145 @@ export default function PurchaseTicketProblem({
   supportMailto: string
   onShowForm: () => void
   onReasonChange: (value: string) => void
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void
+  onConfirmSubmit: () => void
   onCancel: () => void
 }) {
+  const [confirmOpen, setConfirmOpen] = useState(false)
+
   return (
-    <section
-      className="mt-6 rounded-lg border bg-white p-6"
-      style={{ borderColor: "#E8E9EB" }}
-    >
-      <h2 className="text-[16px] font-semibold" style={{ color: "#111111" }}>
+    <section className="mt-6 rounded-2xl border border-border bg-card p-6">
+      <h2 className="font-display text-lg font-bold text-ink">
         Problem with your ticket?
       </h2>
+
       {orderStatus === "disputed" ? (
-        <p className="mt-2 text-[13px]" style={{ color: "#292B2F" }}>
+        <p className="mt-2 text-sm text-ink-secondary">
           A dispute is already open for this order. Our team will review it and
           follow up by email.
         </p>
       ) : canOpenDispute ? (
         <>
-          <p className="mt-2 text-[13px]" style={{ color: "#292B2F" }}>
+          <p className="mt-2 text-sm text-ink-secondary">
             Report a missing, incorrect, or unusable ticket. Opening a dispute
             pauses order settlement while our team reviews it.
           </p>
           {!showForm ? (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="md"
               onClick={onShowForm}
-              className="mt-4 rounded-lg border px-4 py-2.5 text-[13px] font-semibold"
-              style={{ borderColor: "#E8E9EB", color: "#111111" }}
+              className="mt-4"
             >
               Report a ticket problem
-            </button>
+            </Button>
           ) : (
-            <form className="mt-4 space-y-3" onSubmit={onSubmit}>
-              <label className="block text-[12px] font-medium text-[#111111]">
-                What went wrong?
+            <form
+              className="mt-4 space-y-4"
+              onSubmit={(event) => {
+                event.preventDefault()
+                if (!reason.trim()) return
+                setConfirmOpen(true)
+              }}
+            >
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="purchase-dispute-reason"
+                  className="block text-xs font-semibold text-ink"
+                >
+                  What went wrong?
+                </label>
                 <textarea
+                  id="purchase-dispute-reason"
                   required
                   minLength={1}
                   maxLength={2000}
                   value={reason}
                   onChange={(event) => onReasonChange(event.target.value)}
                   rows={4}
-                  className="mt-1.5 w-full resize-y rounded-lg border px-3 py-2.5 text-[13px]"
-                  style={{
-                    borderColor: "#E8E9EB",
-                    backgroundColor: "#FAFAF7",
-                  }}
+                  placeholder="Describe the issue with your tickets…"
+                  className="w-full resize-y rounded-xl border border-border-strong bg-canvas px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-violet"
                 />
-              </label>
+              </div>
               <div className="flex flex-wrap gap-3">
-                <button
+                <Button
                   type="submit"
+                  variant="danger"
+                  size="md"
                   disabled={submitting || !reason.trim()}
-                  className="rounded-lg px-4 py-2.5 text-[13px] font-semibold disabled:opacity-60"
-                  style={{ backgroundColor: "#111111", color: "#FAFAF7" }}
                 >
                   {submitting ? "Submitting…" : "Submit report"}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="md"
                   disabled={submitting}
                   onClick={onCancel}
-                  className="rounded-lg border px-4 py-2.5 text-[13px] font-semibold disabled:opacity-60"
-                  style={{ borderColor: "#E8E9EB", color: "#111111" }}
                 >
                   Cancel
-                </button>
+                </Button>
               </div>
             </form>
           )}
         </>
       ) : (
-        <p className="mt-2 text-[13px]" style={{ color: "#292B2F" }}>
+        <p className="mt-2 text-sm text-ink-secondary">
           Ticket problems can be reported after payment is confirmed. Check the
           order status and your email for updates.
         </p>
       )}
-      {error && (
-        <p role="alert" className="mt-3 text-[13px] text-red-800">
-          {error}
-        </p>
-      )}
-      {message && (
-        <p role="status" className="mt-3 text-[13px] text-green-800">
-          {message}
-        </p>
-      )}
-      <p className="mt-4 text-[13px]" style={{ color: "#292B2F" }}>
+
+      {error ? (
+        <div className="mt-4">
+          <Toast variant="danger" message={error} />
+        </div>
+      ) : null}
+
+      {message ? (
+        <div className="mt-4">
+          <Toast variant="success" message={message} />
+        </div>
+      ) : null}
+
+      <p className="mt-4 text-sm text-ink-secondary">
         Prefer email?{" "}
         <a
           href={supportMailto}
-          className="font-semibold underline underline-offset-2 text-[#111111]"
+          className="font-semibold text-ink underline decoration-violet underline-offset-4 hover:text-violet"
         >
           Contact buyer support
         </a>
         .
       </p>
+
+      <Dialog
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        title="Open ticket dispute?"
+        description="Opening a dispute freezes escrow settlement for this order while support investigates."
+        maxWidthClass="max-w-md"
+      >
+        <div className="flex justify-end gap-3">
+          <Button
+            variant="secondary"
+            size="md"
+            autoFocus
+            onClick={() => setConfirmOpen(false)}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            size="md"
+            onClick={() => {
+              setConfirmOpen(false)
+              onConfirmSubmit()
+            }}
+          >
+            Yes, open dispute
+          </Button>
+        </div>
+      </Dialog>
     </section>
   )
 }

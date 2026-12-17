@@ -123,10 +123,20 @@ export async function getOrderDetail(
     id: requireString(order, "id", "order"),
     buyerId: nullableString(order, "buyerId", "order"),
     sellerId: requireString(order, "sellerId", "order"),
-    listingId: requireString(order, "listingId", "order"),
+    listingId: nullableString(order, "listingId", "order"),
+    ...(order.sourceType === undefined || order.sourceType === null
+      ? {}
+      : {
+          sourceType: requireOneOf(
+            order,
+            "sourceType",
+            ["marketplace_listing", "event_ticket"] as const,
+            "order",
+          ),
+        }),
     eventTitle: asString(
       order.eventTitle ?? listing.title ?? order.title,
-      "Order",
+      order.sourceType === "event_ticket" ? "Primary event ticket" : "Order",
     ),
     eventDate: asString(
       order.eventDate ??
@@ -198,7 +208,7 @@ export async function getMySellerOrders(): Promise<SellerOrderSummary[]> {
     return {
       id: requireString(order, "id", "seller order"),
       sellerId: requireString(order, "sellerId", "seller order"),
-      listingId: requireString(order, "listingId", "seller order"),
+      listingId: nullableString(order, "listingId", "seller order"),
       listingTitle: asString(listing.title, "Ticket order"),
       quantity: requireNumber(order, "quantity", "seller order"),
       totalAmount: requireNumber(order, "totalAmount", "seller order"),
@@ -342,7 +352,9 @@ export async function submitCheckout(
     method: "POST",
     headers,
     body: JSON.stringify({
-      listingId: payload.listingId,
+      ...(payload.listingId
+        ? { listingId: payload.listingId }
+        : { eventTicketTypeId: payload.eventTicketTypeId }),
       quantity: payload.quantity,
       email: payload.email,
       firstName: payload.firstName,
@@ -362,12 +374,27 @@ export async function submitCheckout(
   const checkout = expectRecord(result, "checkout response")
   const order = expectRecord(checkout.order, "checkout response order")
   const buyerId = nullableString(order, "buyerId", "checkout response order")
+  const sourceType =
+    order.sourceType === undefined || order.sourceType === null
+      ? undefined
+      : requireOneOf(
+          order,
+          "sourceType",
+          ["marketplace_listing", "event_ticket"] as const,
+          "checkout response order",
+        )
   const checkoutOrder = {
     id: requireString(order, "id", "checkout response order"),
     buyerId,
     buyerEmail: nullableString(order, "buyerEmail", "checkout response order"),
     sellerId: requireString(order, "sellerId", "checkout response order"),
-    listingId: requireString(order, "listingId", "checkout response order"),
+    listingId: nullableString(order, "listingId", "checkout response order"),
+    eventTicketTypeId: nullableString(
+      order,
+      "eventTicketTypeId",
+      "checkout response order",
+    ),
+    ...(sourceType ? { sourceType } : {}),
     quantity: requireNumber(order, "quantity", "checkout response order"),
     manualDelivery: requireBoolean(
       order,

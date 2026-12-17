@@ -1,3 +1,5 @@
+import Badge from "../../../../../components/ui/Badge"
+import Button from "../../../../../components/ui/Button"
 import type {
   DisputePage,
   DisputeStatus,
@@ -31,17 +33,17 @@ export default function DisputeQueue({
   onNext: () => void
 }) {
   return (
-    <section className="overflow-hidden rounded-lg border border-[#E8E9EB] bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8E9EB] p-4">
-        <h2 className="text-[12px] font-semibold uppercase tracking-wide text-[#111111]">
+    <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5">
+        <h2 className="font-mono-data text-xs font-semibold tracking-wider text-ink uppercase">
           Case queue
         </h2>
-        <label className="text-[11px] text-[#292B2F]">
-          Status
+        <label className="flex items-center gap-2 text-xs text-ink-secondary">
+          <span>Status</span>
           <select
             value={status}
             onChange={(event) => onStatusChange(event.target.value)}
-            className="ml-2 rounded border border-[#E8E9EB] bg-white px-2 py-1.5 text-[12px] text-[#111111]"
+            className="min-h-9 rounded-lg border border-border-strong bg-canvas px-2.5 py-1.5 text-xs font-medium text-ink focus:border-ink focus-visible:outline-2 focus-visible:outline-violet"
           >
             <option value="">All statuses</option>
             {statuses.map((item) => (
@@ -52,75 +54,77 @@ export default function DisputeQueue({
           </select>
         </label>
       </div>
+
       {isLoading ? (
-        <p className="px-4 py-5 text-[13px] text-[#292B2F]">
+        <p className="px-4 py-6 text-sm text-ink-secondary">
           Loading dispute queue…
         </p>
       ) : page?.items.length ? (
-        <ul className="divide-y divide-[#E8E9EB]">
-          {page.items.map((item) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                aria-pressed={selectedId === item.id}
-                onClick={() => onSelect(item.id)}
-                className="w-full px-4 py-4 text-left hover:bg-[#FAFAF7]"
-                style={{
-                  backgroundColor:
-                    selectedId === item.id ? "#FAFAF7" : "#FFFFFF",
-                }}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-mono-data text-[11px] text-[#292B2F]">
-                      {item.id}
-                    </p>
-                    <p className="mt-1 line-clamp-2 text-[13px] font-medium text-[#111111]">
-                      {item.reason}
-                    </p>
-                    <p className="mt-1 text-[11px] text-[#292B2F]">
-                      Order {item.orderId} · {labelStatus(item.status)}
-                    </p>
+        <ul className="divide-y divide-border">
+          {page.items.map((item) => {
+            const isSelected = selectedId === item.id
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => onSelect(item.id)}
+                  className={`w-full border-l-4 px-4 py-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-violet ${
+                    isSelected
+                      ? "border-l-violet bg-violet-soft/60"
+                      : "border-l-transparent bg-card hover:bg-subtle"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-mono-data text-[11px] text-ink-muted">
+                        {item.id}
+                      </p>
+                      <p className="mt-1 line-clamp-2 text-sm font-semibold text-ink">
+                        {item.reason}
+                      </p>
+                      <p className="mt-1 font-mono-data text-[11px] text-ink-secondary">
+                        Order {item.orderId} · {labelStatus(item.status)}
+                      </p>
+                    </div>
+                    <Badge
+                      variant={item.overdue ? "danger" : "neutral"}
+                      className="shrink-0 uppercase"
+                    >
+                      {item.overdue ? "SLA overdue" : "Within SLA"}
+                    </Badge>
                   </div>
-                  <span
-                    className="shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold uppercase"
-                    style={{
-                      backgroundColor: item.overdue ? "#FCE8E6" : "#E8E9EB",
-                      color: item.overdue ? "#9C1C13" : "#111111",
-                    }}
-                  >
-                    {item.overdue ? "SLA overdue" : "Within SLA"}
-                  </span>
-                </div>
-              </button>
-            </li>
-          ))}
+                </button>
+              </li>
+            )
+          })}
         </ul>
       ) : hasError ? null : (
-        <p className="px-4 py-5 text-[13px] text-[#292B2F]">
+        <p className="px-4 py-6 text-sm text-ink-secondary">
           No disputes match this queue filter.
         </p>
       )}
-      <div className="flex items-center justify-between border-t border-[#E8E9EB] px-4 py-3">
-        <button
-          type="button"
+
+      <div className="flex items-center justify-between border-t border-border bg-subtle/40 px-4 py-3">
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={onPrevious}
           disabled={!canGoPrevious || isFetching}
-          className="rounded border border-[#E8E9EB] px-3 py-2 text-[11px] font-semibold text-[#111111] disabled:opacity-40"
         >
           Previous
-        </button>
-        <span className="text-[11px] text-[#292B2F]">
+        </Button>
+        <span className="font-mono-data text-xs text-ink-secondary">
           {page?.items.length ?? 0} cases
         </span>
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={onNext}
           disabled={!page?.hasMore || !page.nextCursor || isFetching}
-          className="rounded border border-[#E8E9EB] px-3 py-2 text-[11px] font-semibold text-[#111111] disabled:opacity-40"
         >
           Next
-        </button>
+        </Button>
       </div>
     </section>
   )

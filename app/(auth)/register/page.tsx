@@ -2,13 +2,15 @@
 
 import { useState } from "react"
 import Link from "next/link"
+import { Check, CheckCircle2, QrCode, ShieldCheck, Ticket } from "lucide-react"
 import BrandLogo from "../../../components/ui/BrandLogo"
+import { buttonStyles } from "../../../components/ui/Button"
 import { getApiErrorMessage } from "../../../lib/rtk-api"
 import { useRegisterMutation } from "../../../lib/auth/rtk"
 import RegistrationAccountStep from "./_components/RegistrationAccountStep"
 import RegistrationProfileStep from "./_components/RegistrationProfileStep"
 
-const STEPS = ["Account", "Profile"]
+const STEPS = ["Account", "Profile"] as const
 
 export default function RegisterPage() {
   const [register, { isLoading: loading }] = useRegisterMutation()
@@ -21,6 +23,7 @@ export default function RegisterPage() {
   const [firstName, setFirstName] = useState("")
   const [lastName, setLastName] = useState("")
   const [phone, setPhone] = useState("")
+  const [marketingOptIn, setMarketingOptIn] = useState(true)
 
   const validateAccount = () => {
     const nextErrors: Record<string, string> = {}
@@ -66,8 +69,8 @@ export default function RegisterPage() {
           firstName: firstName.trim(),
           lastName: lastName.trim(),
           phoneNumber: phone.trim(),
-          eventAlerts: true,
-          exclusivePresaleOffers: true,
+          eventAlerts: marketingOptIn,
+          exclusivePresaleOffers: marketingOptIn,
         },
       }).unwrap()
       window.localStorage.setItem("restub_email", email)
@@ -83,89 +86,123 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="flex min-h-screen" style={{ backgroundColor: "#FAFAF7" }}>
-      <aside
-        className="hidden w-[420px] shrink-0 flex-col justify-between p-10 lg:flex"
-        style={{ backgroundColor: "#111111", color: "#FAFAF7" }}
-      >
-        <BrandLogo width={140} height={32} className="" />
-        <div className="space-y-6">
-          {[
-            {
-              icon: "✓",
-              title: "No hidden fees",
-              desc: "See the order amount and any provider fees before payment.",
-            },
-            {
-              icon: "★",
-              title: "Verified sellers",
-              desc: "Every listing is screened by our trust team.",
-            },
-            {
-              icon: "↓",
-              title: "Instant delivery",
-              desc: "Tickets arrive in your inbox within minutes.",
-            },
-          ].map(({ icon, title, desc }) => (
-            <div key={title} className="flex gap-4">
-              <span
-                className="mt-0.5 shrink-0 text-[18px] font-bold"
-                style={{ color: "rgba(250,250,247,0.6)" }}
-              >
-                {icon}
-              </span>
-              <div>
-                <p className="text-[14px] font-semibold">{title}</p>
-                <p
-                  className="mt-0.5 text-[13px]"
-                  style={{ color: "rgba(250,250,247,0.6)" }}
-                >
-                  {desc}
-                </p>
-              </div>
-            </div>
-          ))}
+    <div className="flex min-h-screen bg-canvas">
+      <aside className="relative hidden w-[430px] shrink-0 flex-col justify-between overflow-hidden border-r border-stage-border bg-stage p-10 text-stage-ink lg:flex">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -left-16 size-80 rounded-full bg-violet/30 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -bottom-24 size-72 rounded-full bg-lime/15 blur-3xl"
+        />
+
+        <div className="relative z-10">
+          <BrandLogo variant="dark" height={30} />
         </div>
-        <p className="text-[11px]" style={{ color: "rgba(250,250,247,0.35)" }}>
-          © 2026 Resale Co.
+
+        <div className="relative z-10 space-y-6">
+          <p className="inline-flex items-center rounded-full border border-stage-border bg-stage-elevated px-3 py-1 font-mono-data text-[11px] font-semibold tracking-wider text-lime uppercase">
+            Join ReStub · Nigeria
+          </p>
+          <h2 className="font-display text-3xl leading-tight font-bold tracking-tight text-stage-ink">
+            Buy, sell, and check in without friction.
+          </h2>
+
+          <div className="space-y-4 pt-2">
+            {[
+              {
+                icon: ShieldCheck,
+                title: "Transparent NGN pricing",
+                desc: "See the exact ticket price and any service fees before paying.",
+              },
+              {
+                icon: Ticket,
+                title: "Screened resale listings",
+                desc: "Seller uploads go through verification before going live.",
+              },
+              {
+                icon: QrCode,
+                title: "Tickets & orders in one place",
+                desc: "Track primary QR passes, resale deliveries, and payouts easily.",
+              },
+            ].map(({ icon: Icon, title, desc }) => (
+              <div key={title} className="flex items-start gap-3.5">
+                <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-stage-border bg-stage-elevated text-lime">
+                  <Icon className="size-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="font-display text-sm font-semibold text-stage-ink">
+                    {title}
+                  </p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-stage-muted">
+                    {desc}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <p className="relative z-10 font-mono-data text-xs text-stage-muted">
+          © 2026 ReStub. All rights reserved.
         </p>
       </aside>
 
-      <main className="flex flex-1 flex-col items-center justify-center px-6 py-12">
-        <BrandLogo width={120} height={28} className="mb-8 lg:hidden" />
-        <div className="w-full max-w-sm">
-          {step < 2 && (
-            <div className="mb-8 flex items-center gap-2">
-              {STEPS.map((label, index) => (
-                <div key={label} className="flex items-center gap-2">
-                  <div
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold transition-colors"
-                    style={
-                      index <= step
-                        ? { backgroundColor: "#111111", color: "#FAFAF7" }
-                        : { backgroundColor: "#E8E9EB", color: "#292B2F" }
-                    }
-                  >
-                    {index < step ? "✓" : index + 1}
-                  </div>
-                  <span
-                    className="text-[12px] font-medium"
-                    style={{ color: index <= step ? "#111111" : "#292B2F" }}
-                  >
-                    {label}
-                  </span>
-                  {index === 0 && (
-                    <div
-                      className="mx-1 h-px w-8"
-                      style={{ backgroundColor: "#E8E9EB" }}
-                    />
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
+      <main className="flex flex-1 flex-col items-center justify-center px-4 py-12 sm:px-6">
+        <BrandLogo height={28} className="mb-8 lg:hidden" />
 
-          {step === 0 && (
+        <div className="w-full max-w-sm">
+          {step < 2 ? (
+            <nav aria-label="Registration progress" className="mb-7">
+              <ol className="flex items-center gap-3">
+                {STEPS.map((label, index) => {
+                  const completed = index < step
+                  const current = index === step
+                  return (
+                    <li
+                      key={label}
+                      aria-current={current ? "step" : undefined}
+                      className="flex items-center gap-2"
+                    >
+                      <span
+                        className={[
+                          "flex size-6 shrink-0 items-center justify-center rounded-full font-mono-data text-[11px] font-bold transition-colors",
+                          completed
+                            ? "bg-success text-white"
+                            : current
+                              ? "bg-ink text-lime"
+                              : "border border-border bg-subtle text-ink-muted",
+                        ].join(" ")}
+                      >
+                        {completed ? (
+                          <Check className="size-3.5" aria-hidden="true" />
+                        ) : (
+                          index + 1
+                        )}
+                      </span>
+                      <span
+                        className={[
+                          "text-xs font-semibold",
+                          current || completed ? "text-ink" : "text-ink-muted",
+                        ].join(" ")}
+                      >
+                        {label}
+                      </span>
+                      {index === 0 ? (
+                        <span
+                          aria-hidden="true"
+                          className="mx-1 h-px w-8 bg-border-strong"
+                        />
+                      ) : null}
+                    </li>
+                  )
+                })}
+              </ol>
+            </nav>
+          ) : null}
+
+          {step === 0 ? (
             <RegistrationAccountStep
               email={email}
               password={password}
@@ -178,71 +215,69 @@ export default function RegisterPage() {
               onTogglePassword={() => setShowPassword((visible) => !visible)}
               onSubmit={handleNext}
             />
-          )}
-          {step === 1 && (
+          ) : null}
+
+          {step === 1 ? (
             <RegistrationProfileStep
               firstName={firstName}
               lastName={lastName}
               phone={phone}
+              marketingOptIn={marketingOptIn}
               errors={errors}
               loading={loading}
               onFirstNameChange={setFirstName}
               onLastNameChange={setLastName}
               onPhoneChange={setPhone}
-              onBack={() => setStep(0)}
+              onMarketingOptInChange={setMarketingOptIn}
+              onBack={() => {
+                setErrors({})
+                setStep(0)
+              }}
               onSubmit={handleNext}
             />
-          )}
-          {step === 2 && (
-            <div className="py-4 text-center">
-              <div
-                className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-full text-2xl"
-                style={{ backgroundColor: "#111111", color: "#FAFAF7" }}
-              >
-                ✓
+          ) : null}
+
+          {step === 2 ? (
+            <div className="rounded-2xl border border-border bg-card p-7 text-center">
+              <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl border border-success-border bg-success-soft text-success">
+                <CheckCircle2 className="size-7" aria-hidden="true" />
               </div>
-              <h1
-                className="mb-2 text-2xl font-bold"
-                style={{ color: "#111111" }}
-              >
+              <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
                 You&apos;re in.
               </h1>
-              <p
-                className="mb-8 text-[14px] leading-relaxed"
-                style={{ color: "#292B2F" }}
-              >
-                Your account has been created. Start browsing and find your next
-                event.
+              <p className="mt-2 mb-6 text-sm leading-relaxed text-ink-secondary">
+                Your account has been created. Start browsing verified tickets
+                and upcoming live events.
               </p>
               <Link
                 href="/"
-                className="inline-block w-full rounded-lg py-3 text-center text-[14px] font-semibold"
-                style={{ backgroundColor: "#111111", color: "#FAFAF7" }}
+                className={buttonStyles({
+                  variant: "primary",
+                  size: "lg",
+                  fullWidth: true,
+                })}
               >
                 Browse Events
               </Link>
-              <p className="mt-4 text-[12px]" style={{ color: "#292B2F" }}>
+              <p className="mt-4 text-xs text-ink-muted">
                 Check your email for a confirmation link.
               </p>
             </div>
-          )}
+          ) : null}
 
-          {step < 2 && (
-            <p
-              className="mt-6 text-center text-[11px] leading-relaxed"
-              style={{ color: "#292B2F" }}
-            >
-              By creating an account, you agree to our{" "}
-              <a href="#" className="underline underline-offset-2">
-                Terms of Service
-              </a>{" "}
-              and{" "}
-              <a href="#" className="underline underline-offset-2">
+          {step < 2 ? (
+            <p className="mt-6 text-center text-xs leading-relaxed text-ink-muted">
+              By creating an account, you agree to ReStub&apos;s marketplace
+              terms and{" "}
+              <Link
+                href="/privacy-policy"
+                className="font-medium text-ink underline decoration-border-strong underline-offset-2 hover:text-violet"
+              >
                 Privacy Policy
-              </a>
+              </Link>
               .
             </p>
-          )}
+          ) : null}
         </div>
       </main>
     </div>

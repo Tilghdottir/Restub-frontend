@@ -1,6 +1,8 @@
 "use client"
 
-import Link from "next/link"
+import { ShieldCheck } from "lucide-react"
+import Button from "../../../../components/ui/Button"
+import EventPosterArt from "../../../../components/ui/EventPosterArt"
 
 const nairaFormatter = new Intl.NumberFormat("en-NG", {
   style: "currency",
@@ -19,14 +21,9 @@ export default function ListingPreview({
   price,
   onPriceChange,
   isSubmitting,
-  showSellerWorkspaceLink,
   onPublish,
   publishDisabled,
   publishLabel,
-  showManualReviewButton,
-  onManualReview,
-  statusMessage,
-  errorMessage,
 }: {
   eventName: string
   eventDate: string
@@ -39,149 +36,92 @@ export default function ListingPreview({
   price: number
   onPriceChange: (price: number) => void
   isSubmitting: boolean
-  showSellerWorkspaceLink: boolean
   onPublish: () => void
   publishDisabled: boolean
   publishLabel: string
-  showManualReviewButton: boolean
-  onManualReview: () => void
-  statusMessage: string | null
-  errorMessage: string | null
 }) {
+  const unitLabel = isPackage ? "package" : "ticket"
+  const metaLine = [eventDate, eventVenue]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(" · ")
+
   return (
-    <aside className="sticky top-20 rounded-lg bg-[#111111] p-5 text-[#FAFAF7]">
-      <h2
-        className="mb-4 text-[11px] font-medium tracking-widest uppercase"
-        style={{ color: "rgba(250,250,247,0.55)" }}
-      >
-        Listing preview
-      </h2>
-      <div
-        className="mb-4 border-b pb-4"
-        style={{ borderColor: "rgba(250,250,247,0.08)" }}
-      >
-        <p className="text-[15px] font-semibold">{eventName}</p>
-        <p
-          className="mt-1 text-[12px]"
-          style={{ color: "rgba(250,250,247,0.6)" }}
-        >
-          {eventDate} · {eventVenue}
-        </p>
-      </div>
+    <aside className="overflow-hidden rounded-2xl border border-stage-border bg-stage text-stage-ink lg:sticky lg:top-24 lg:self-start">
+      <EventPosterArt
+        seed={`preview:${eventName || "draft"}`}
+        title={eventName || "Your event listing"}
+        subtitle="Live Stub Preview"
+        badge={ticketTypeLabel}
+        dateLabel={`${quantity} ${unitLabel}${quantity === 1 ? "" : "s"}`}
+        venue={metaLine || "Event date & venue"}
+        variant="hero"
+      />
 
-      <div
-        className="mb-5 space-y-2 text-[12px]"
-        style={{ color: "rgba(250,250,247,0.7)" }}
-      >
-        <p>{ticketTypeLabel}</p>
-        {ticketDetails
-          .filter((detail): detail is string => Boolean(detail))
-          .map((detail) => (
-            <p key={detail}>{detail}</p>
-          ))}
-        <p>
-          {quantity} {isPackage ? "packages" : "tickets"} available
-        </p>
-      </div>
-
-      {showPrice ? (
-        <div
-          className="border-t pt-4"
-          style={{ borderColor: "rgba(250,250,247,0.08)" }}
-        >
-          <div className="mb-3 flex items-center justify-between">
-            <span
-              className="text-[12px]"
-              style={{ color: "rgba(250,250,247,0.6)" }}
-            >
-              {isPackage ? "Price per package (NGN)" : "Price per ticket (NGN)"}
-            </span>
-            <span className="font-mono-data text-[16px] font-semibold">
-              {nairaFormatter.format(price || 0)}
-            </span>
-          </div>
-          <input
-            type="number"
-            min={0}
-            max={21474836}
-            step={1}
-            required
-            disabled={isSubmitting}
-            value={price}
-            onChange={(event) => onPriceChange(Number(event.target.value) || 0)}
-            className="w-full rounded-lg px-4 py-2.5 text-[14px] focus:outline-none"
-            style={{
-              backgroundColor: "#1A1A1A",
-              color: "#FAFAF7",
-              border: "1px solid rgba(250,250,247,0.1)",
-            }}
-          />
+      <div className="border-t border-dashed border-stage-border p-6">
+        <div className="space-y-1.5 text-xs text-stage-muted">
+          <p className="font-semibold text-stage-ink">{ticketTypeLabel}</p>
+          {ticketDetails
+            .filter((detail): detail is string => Boolean(detail))
+            .map((detail) => (
+              <p key={detail}>{detail}</p>
+            ))}
+          <p className="font-mono-data">
+            {quantity} {unitLabel}
+            {quantity === 1 ? "" : "s"} available
+          </p>
         </div>
-      ) : (
-        <p
-          className="border-t pt-4 text-center text-[12px] text-white/70"
-          style={{ borderColor: "rgba(250,250,247,0.08)" }}
-        >
-          Your price is set after ticket screening.
-        </p>
-      )}
 
-      {showSellerWorkspaceLink ? (
-        <Link
-          href="/account/my-listings"
-          className="mt-6 block w-full rounded-lg py-3 text-center text-[14px] font-semibold"
-          style={{ backgroundColor: "#FAFAF7", color: "#111111" }}
-        >
-          Go to seller workspace
-        </Link>
-      ) : (
-        <button
-          type="button"
-          onClick={onPublish}
-          disabled={publishDisabled}
-          className="mt-6 w-full rounded-lg py-3 text-[14px] font-semibold disabled:opacity-70"
-          style={{ backgroundColor: "#FAFAF7", color: "#111111" }}
-        >
-          {publishLabel}
-        </button>
-      )}
+        {showPrice ? (
+          <div className="mt-5 border-t border-dashed border-stage-border pt-5">
+            <div className="mb-2 flex items-baseline justify-between gap-2">
+              <label
+                htmlFor="listing-price-input"
+                className="text-xs font-semibold text-stage-ink"
+              >
+                {isPackage
+                  ? "Price per package (NGN)"
+                  : "Price per ticket (NGN)"}
+              </label>
+              <span className="font-mono-data text-lg font-bold text-lime">
+                {nairaFormatter.format(price || 0)}
+              </span>
+            </div>
+            <input
+              id="listing-price-input"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={21474836}
+              step={1}
+              required
+              disabled={isSubmitting}
+              value={price}
+              onChange={(event) => onPriceChange(Number(event.target.value) || 0)}
+              className="min-h-11 w-full rounded-xl border border-stage-border bg-stage-elevated px-3.5 py-2 font-mono-data text-base text-stage-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime disabled:opacity-60 sm:text-sm"
+            />
+            <Button
+              variant="stage"
+              size="lg"
+              fullWidth
+              disabled={publishDisabled}
+              onClick={onPublish}
+              className="mt-5"
+            >
+              {publishLabel}
+            </Button>
+          </div>
+        ) : (
+          <div className="mt-5 rounded-xl border border-stage-border bg-stage-elevated px-4 py-3 text-center text-xs text-stage-muted">
+            Your asking price is set after ticket screening completes.
+          </div>
+        )}
 
-      {showManualReviewButton ? (
-        <button
-          type="button"
-          onClick={onManualReview}
-          disabled={isSubmitting}
-          className="mt-3 w-full rounded-lg border py-2.5 text-[12px] font-medium disabled:opacity-60"
-          style={{
-            borderColor: "rgba(250,250,247,0.3)",
-            color: "#FAFAF7",
-          }}
-        >
-          Request staff review for tickets that could not be verified
-        </button>
-      ) : null}
-      {statusMessage ? (
-        <p
-          className="mt-3 text-center text-[11px]"
-          style={{ color: "rgba(250,250,247,0.8)" }}
-        >
-          {statusMessage}
-        </p>
-      ) : null}
-      {errorMessage ? (
-        <p
-          className="mt-3 text-center text-[11px]"
-          style={{ color: "#F2A1A1" }}
-        >
-          {errorMessage}
-        </p>
-      ) : null}
-      <p
-        className="mt-3 text-center text-[10px]"
-        style={{ color: "rgba(250,250,247,0.45)" }}
-      >
-        No listing fees until sold
-      </p>
+        <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-stage-muted">
+          <ShieldCheck className="size-3.5 text-success-dark" aria-hidden="true" />
+          <span>No listing fees until your ticket sells</span>
+        </div>
+      </div>
     </aside>
   )
 }

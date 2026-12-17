@@ -14,7 +14,9 @@ export async function authenticatedRequest<T>(
       error.status !== 401 ||
       path === "/auth/refresh" ||
       path === "/auth/login" ||
-      path === "/auth/register"
+      path === "/auth/register" ||
+      path === "/auth/mfa/setup" ||
+      path === "/auth/mfa/verify"
     ) {
       throw error
     }

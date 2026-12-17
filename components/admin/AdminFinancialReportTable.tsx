@@ -1,4 +1,31 @@
+import { formatMinorCurrencyAmount } from "../../lib/money"
 import type { FinancialReportRow } from "../../lib/admin/types"
+import Badge from "../ui/Badge"
+
+function statusBadgeVariant(
+  status: string,
+): "success" | "warning" | "danger" | "neutral" {
+  const normalized = status.toLowerCase()
+  if (
+    normalized.includes("settled") ||
+    normalized.includes("paid") ||
+    normalized.includes("released") ||
+    normalized.includes("completed")
+  ) {
+    return "success"
+  }
+  if (
+    normalized.includes("pending") ||
+    normalized.includes("held") ||
+    normalized.includes("processing")
+  ) {
+    return "warning"
+  }
+  if (normalized.includes("fail") || normalized.includes("refund")) {
+    return "danger"
+  }
+  return "neutral"
+}
 
 export default function AdminFinancialReportTable({
   rows,
@@ -10,48 +37,80 @@ export default function AdminFinancialReportTable({
   hasError: boolean
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-[#E8E9EB] bg-white">
-      <table className="w-full min-w-[620px] text-left">
-        <thead className="bg-[#FAFAF7]">
-          <tr className="text-[11px] text-[#292B2F] uppercase tracking-wide">
-            <th className="px-4 py-3">Type</th>
-            <th className="px-4 py-3">Currency</th>
-            <th className="px-4 py-3">Status</th>
-            <th className="px-4 py-3">Records</th>
-            <th className="px-4 py-3">Amount (minor)</th>
+    <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-xs">
+      <table className="w-full min-w-[620px] text-left text-sm">
+        <thead className="border-b border-border bg-subtle font-mono-data text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
+          <tr>
+            <th scope="col" className="px-4 py-3">
+              Type
+            </th>
+            <th scope="col" className="px-4 py-3">
+              Currency
+            </th>
+            <th scope="col" className="px-4 py-3">
+              Status
+            </th>
+            <th scope="col" className="px-4 py-3 text-right">
+              Records
+            </th>
+            <th scope="col" className="px-4 py-3 text-right">
+              Amount
+            </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className="divide-y divide-border bg-card">
           {isLoading ? (
             <tr>
-              <td colSpan={5} className="px-4 py-5 text-[13px] text-[#292B2F]">
+              <td
+                colSpan={5}
+                className="px-4 py-6 text-sm text-ink-secondary"
+              >
                 Loading financial report…
               </td>
             </tr>
           ) : hasError ? (
             <tr>
-              <td colSpan={5} className="px-4 py-5 text-[13px] text-[#292B2F]">
+              <td
+                colSpan={5}
+                className="px-4 py-6 text-sm text-ink-secondary"
+              >
                 Report data is unavailable.
               </td>
             </tr>
           ) : rows.length === 0 ? (
             <tr>
-              <td colSpan={5} className="px-4 py-5 text-[13px] text-[#292B2F]">
+              <td
+                colSpan={5}
+                className="px-4 py-6 text-sm text-ink-secondary"
+              >
                 No financial records were returned for this period.
               </td>
             </tr>
           ) : (
             rows.map((row, index) => (
-              <tr
-                key={`${row.kind}-${row.currency}-${row.status}-${index}`}
-                className="border-t text-[13px] text-[#111111]"
-              >
-                <td className="px-4 py-3">{row.kind}</td>
-                <td className="px-4 py-3">{row.currency}</td>
-                <td className="px-4 py-3">{row.status}</td>
-                <td className="px-4 py-3 font-mono-data">{row.count}</td>
-                <td className="px-4 py-3 font-mono-data">
-                  {row.amountMinor.toLocaleString()}
+              <tr key={`${row.kind}-${row.currency}-${row.status}-${index}`}>
+                <td className="px-4 py-3 font-medium text-ink">{row.kind}</td>
+                <td className="px-4 py-3 font-mono-data text-xs text-ink-secondary">
+                  {row.currency}
+                </td>
+                <td className="px-4 py-3">
+                  <Badge variant={statusBadgeVariant(row.status)}>
+                    {row.status}
+                  </Badge>
+                </td>
+                <td className="px-4 py-3 text-right font-mono-data text-ink">
+                  {row.count.toLocaleString()}
+                </td>
+                <td className="px-4 py-3 text-right">
+                  <p className="font-mono-data font-semibold text-ink">
+                    {formatMinorCurrencyAmount(
+                      String(row.amountMinor),
+                      row.currency,
+                    )}
+                  </p>
+                  <p className="font-mono-data text-[11px] text-ink-muted">
+                    {row.amountMinor.toLocaleString()} minor
+                  </p>
                 </td>
               </tr>
             ))

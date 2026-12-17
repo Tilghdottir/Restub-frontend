@@ -17,10 +17,19 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
   ],
-  webServer: {
-    command: "PORT=3011 pnpm dev",
-    url: "http://localhost:3011",
-    reuseExistingServer: false,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: "node tests/e2e/mock-auth-server.mjs",
+      url: "http://127.0.0.1:3012/health",
+      reuseExistingServer: false,
+      timeout: 30_000,
+    },
+    {
+      command:
+        "NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:3012/api PORT=3011 pnpm dev",
+      url: "http://localhost:3011",
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+  ],
 })

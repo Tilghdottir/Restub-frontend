@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useRef, useEffect, useCallback } from "react"
 import Link from "next/link"
+import { AlertCircle, ArrowLeft, Check } from "lucide-react"
 import ListingPreview from "./_components/ListingPreview"
 import TicketUploadSection from "./_components/TicketUploadSection"
 import ConfirmedTicketDetails from "./_components/ConfirmedTicketDetails"
@@ -10,9 +11,13 @@ import ManualPartnerFields from "./_components/ManualPartnerFields"
 import PartnerSelector from "./_components/PartnerSelector"
 import CatalogEventSelector from "./_components/CatalogEventSelector"
 import { useDebouncedValue } from "./_hooks/useDebouncedValue"
-import AccountSidebar from "../../../components/account/AccountSidebar"
 import ApiErrorNotice from "../../../components/ui/ApiErrorNotice"
+import BrandLogo from "../../../components/ui/BrandLogo"
+import Button, { buttonStyles } from "../../../components/ui/Button"
+import Dialog from "../../../components/ui/Dialog"
+import Input from "../../../components/ui/Input"
 import { ProtectedRoute } from "../../../components/ui/ProtectedRoute"
+import Toast from "../../../components/ui/Toast"
 import { getApiErrorMessage } from "../../../lib/rtk-api"
 import { createIdempotencyKey } from "../../../lib/api/device"
 import {
@@ -162,6 +167,9 @@ export default function SellPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [pendingQuantityReduction, setPendingQuantityReduction] = useState<
+    number | null
+  >(null)
   const { data: kycProfile, error: kycError } = useGetKycProfileQuery()
   const { data: payoutAccounts = [], error: payoutAccountsError } =
     useGetPayoutAccountsQuery()
@@ -464,24 +472,7 @@ export default function SellPage() {
     }))
   }
 
-  const handleQuantityChange = (nextQuantity: number) => {
-    if (
-      !Number.isInteger(nextQuantity) ||
-      nextQuantity < 1 ||
-      nextQuantity > 10
-    ) {
-      setQty(nextQuantity)
-      return
-    }
-    if (
-      nextQuantity < qty &&
-      ticketFiles.slice(nextQuantity).some((file) => file !== null)
-    ) {
-      const confirmed = window.confirm(
-        `Reducing the quantity to ${nextQuantity} will remove ticket files in the extra slots. Continue?`,
-      )
-      if (!confirmed) return
-    }
+  const applyQuantityChange = (nextQuantity: number) => {
     setQty(nextQuantity)
     setTicketFiles((current) =>
       Array.from(
@@ -512,6 +503,25 @@ export default function SellPage() {
         ),
       ),
     )
+  }
+
+  const handleQuantityChange = (nextQuantity: number) => {
+    if (
+      !Number.isInteger(nextQuantity) ||
+      nextQuantity < 1 ||
+      nextQuantity > 10
+    ) {
+      setQty(nextQuantity)
+      return
+    }
+    if (
+      nextQuantity < qty &&
+      ticketFiles.slice(nextQuantity).some((file) => file !== null)
+    ) {
+      setPendingQuantityReduction(nextQuantity)
+      return
+    }
+    applyQuantityChange(nextQuantity)
   }
 
   const handleManualTicketReview = async () => {
@@ -1047,154 +1057,222 @@ export default function SellPage() {
       setIsSubmitting(false)
     }
   }
-  return (
-    <div className="min-h-screen" style={{ backgroundColor: "#FAFAF7" }}>
-      <AccountSidebar />
+  const primaryActionLabel = isSubmitting
+    ? "Working…"
+    : sellStep === "review"
+      ? "Publish listing"
+      : sellStep === "details"
+        ? pendingCreatePayload
+          ? "Retry saving details"
+          : "Continue to ticket uploads"
+        : manualReviewStatus === "approved"
+          ? "Confirm listing details"
+          : Object.values(ticketSlotStatuses).includes("processing")
+            ? "Refresh ticket status"
+            : pendingListingId
+              ? verifiedTicketSlots.length === qty
+                ? "Review listing and set price"
+                : "Upload and verify tickets"
+              : pendingCreatePayload
+                ? "Retry listing creation"
+                : "Publish listing"
 
-      <main className="lg:ml-64 max-w-5xl mx-auto px-6 py-8">
-        <div className="mb-6">
-          <p
-            className="text-[11px] font-medium tracking-widest uppercase mb-2"
-            style={{ color: "#292B2F" }}
+  const primaryActionDisabled =
+    isSubmitting || (!hasPendingSubmission && isFetchingEvents)
+
+  const showManualReviewAction =
+    Boolean(pendingListingId) &&
+    !manualReviewSubmitted &&
+    manualReviewStatus !== "approved" &&
+    new Set([...verifiedTicketSlots, ...uploadedTicketSlots]).size === qty &&
+    failedTicketSlots.length > 0
+
+  return (
+    <div className="min-h-screen bg-canvas">
+      <header className="sticky top-0 z-30 border-b border-border bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <BrandLogo height={26} />
+            <span aria-hidden="true" className="hidden h-5 w-px bg-border sm:inline-block" />
+            <span className="hidden rounded-full border border-border bg-subtle px-2.5 py-0.5 font-mono-data text-[11px] font-semibold text-ink-secondary sm:inline-flex">
+              Sell tickets
+            </span>
+          </div>
+          <Link
+            href="/account/my-listings"
+            className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet sm:text-sm"
           >
-            My account
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Exit to seller workspace
+          </Link>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <div className="mb-6">
+          <p className="font-mono-data text-xs font-semibold tracking-wider text-violet uppercase">
+            Seller Wizard
           </p>
-          <h1 className="text-3xl font-bold" style={{ color: "#111111" }}>
+          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-ink">
             List your tickets
           </h1>
         </div>
+
         <ProtectedRoute>
-          <div
-            className="mb-6 grid grid-cols-2 gap-3"
-            aria-label="Listing steps"
-          >
-            {[
-              { id: "details", label: "1. Event & ticket quantity" },
-              { id: "uploads", label: "2. Upload tickets" },
-              { id: "review", label: "3. Confirm & publish" },
-            ].map((step) => {
-              const isActive = sellStep === step.id
-              const isComplete =
-                (sellStep === "uploads" && step.id === "details") ||
-                (sellStep === "review" && step.id !== "review")
+          <nav aria-label="Listing steps" className="mb-8">
+            <ol className="grid gap-3 sm:grid-cols-3">
+              {[
+                { id: "details", num: "1", label: "Event & quantity" },
+                { id: "uploads", num: "2", label: "Upload & screen" },
+                { id: "review", num: "3", label: "Price & publish" },
+              ].map((step) => {
+                const isActive = sellStep === step.id
+                const isComplete =
+                  (sellStep === "uploads" && step.id === "details") ||
+                  (sellStep === "review" && step.id !== "review")
 
-              return (
-                <div
-                  key={step.id}
-                  aria-current={isActive ? "step" : undefined}
-                  className="rounded-lg border px-4 py-3 text-[12px] font-medium"
-                  style={{
-                    backgroundColor: isActive ? "#111111" : "#FFFFFF",
-                    borderColor: isActive || isComplete ? "#111111" : "#E8E9EB",
-                    color: isActive ? "#FAFAF7" : "#62656A",
-                  }}
-                >
-                  {step.label}
-                  {isComplete ? " · Complete" : ""}
-                </div>
-              )
-            })}
-          </div>
-          <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] items-start">
-            <div className="space-y-5">
-              {sellStep === "details" ? (
-                <>
-                  <div
-                    className="bg-white border rounded-lg p-5"
-                    style={{ borderColor: "#E8E9EB" }}
+                return (
+                  <li
+                    key={step.id}
+                    aria-current={isActive ? "step" : undefined}
+                    className={[
+                      "flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold transition-colors",
+                      isActive
+                        ? "border-stage-border bg-stage text-stage-ink"
+                        : isComplete
+                          ? "border-success-border bg-success-soft text-success"
+                          : "border-border bg-card text-ink-muted",
+                    ].join(" ")}
                   >
-                    <h2
-                      className="text-[12px] font-semibold uppercase tracking-wide mb-4"
-                      style={{ color: "#111111" }}
+                    <span
+                      className={[
+                        "flex size-6 shrink-0 items-center justify-center rounded-full font-mono-data text-xs font-bold",
+                        isActive
+                          ? "bg-lime text-ink"
+                          : isComplete
+                            ? "bg-success text-white"
+                            : "bg-subtle text-ink-muted",
+                      ].join(" ")}
                     >
-                      Event
-                    </h2>
-                    <PartnerSelector
-                      partners={partners}
-                      selectedPartner={selectedPartner}
-                      value={partnerId}
-                      disabled={isFormLocked}
-                      isLoading={isLoadingPartners}
-                      error={partnersError}
-                      onRetry={() => void refetchPartners()}
-                      onChange={(value) => {
-                        setMatchedPartner(null)
-                        setPartnerId(value)
-                        setEventId("")
-                      }}
-                    />
+                      {isComplete ? (
+                        <Check className="size-3.5" aria-hidden="true" />
+                      ) : (
+                        step.num
+                      )}
+                    </span>
+                    <span>{step.label}</span>
+                  </li>
+                )
+              })}
+            </ol>
+          </nav>
 
-                    {isManualPartner ? (
-                      <ManualPartnerFields
-                        disabled={isFormLocked}
-                        name={manualPartnerName}
-                        onNameChange={(value) => {
-                          setManualPartnerName(value)
-                          setSearchedPartnerTerm("")
-                          setConfirmedNewPartner(false)
-                        }}
-                        website={manualPartnerUrl}
-                        onWebsiteChange={(value) => {
-                          setManualPartnerUrl(value)
-                          setSearchedPartnerTerm("")
-                          setConfirmedNewPartner(false)
-                        }}
-                        searchTerm={partnerSearchTerm}
-                        searchedTerm={searchedPartnerTerm}
-                        matches={partnerMatches}
-                        isSearching={isSearchingPartners}
-                        hasSearchError={partnerSearchFailed}
-                        confirmedNewPartner={confirmedNewPartner}
-                        onRetrySearch={() => {
-                          setSearchedPartnerTerm(partnerSearchTerm)
-                          void searchEventPartners(partnerSearchTerm)
-                        }}
-                        onSelectMatch={(partner) => {
-                          setMatchedPartner(partner)
-                          setPartnerId(partner.id)
-                          setManualPartnerName(partner.name)
-                          setManualPartnerUrl(partner.websiteUrl ?? "")
-                          setEventId("")
-                          setConfirmedNewPartner(false)
-                        }}
-                        onConfirmNew={() => setConfirmedNewPartner(true)}
-                      />
-                    ) : null}
-
-                    <CatalogEventSelector
-                      events={events}
-                      selectedPartner={Boolean(selectedPartner)}
-                      value={eventId}
-                      disabled={isFormLocked}
-                      isFetching={isFetchingEvents}
-                      error={eventsError}
-                      onRetry={() => void refetchEvents()}
-                      onChange={setEventId}
-                    />
-
-                    {isManualEvent ? (
-                      <ManualEventFields
-                        disabled={isFormLocked}
-                        name={manualEventName}
-                        onNameChange={setManualEventName}
-                        url={manualEventUrl}
-                        onUrlChange={setManualEventUrl}
-                        date={manualEventDate}
-                        onDateChange={setManualEventDate}
-                        time={manualEventTime}
-                        onTimeChange={setManualEventTime}
-                        venue={manualEventVenue}
-                        onVenueChange={setManualEventVenue}
-                      />
-                    ) : null}
-                  </div>
-                </>
+          <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+            <div className="space-y-5">
+              {statusMessage ? (
+                <Toast variant="success" message={statusMessage} />
               ) : null}
 
-              <div
-                className="bg-white border rounded-lg p-5"
-                style={{ borderColor: "#E8E9EB" }}
-              >
+              {errorMessage ? (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-2xl border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger"
+                >
+                  <AlertCircle
+                    className="mt-0.5 size-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{errorMessage}</span>
+                </div>
+              ) : null}
+
+              {sellStep === "details" ? (
+                <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+                  <h2 className="mb-4 font-display text-sm font-bold tracking-wider text-ink uppercase">
+                    Event
+                  </h2>
+                  <PartnerSelector
+                    partners={partners}
+                    selectedPartner={selectedPartner}
+                    value={partnerId}
+                    disabled={isFormLocked}
+                    isLoading={isLoadingPartners}
+                    error={partnersError}
+                    onRetry={() => void refetchPartners()}
+                    onChange={(value) => {
+                      setMatchedPartner(null)
+                      setPartnerId(value)
+                      setEventId("")
+                    }}
+                  />
+
+                  {isManualPartner ? (
+                    <ManualPartnerFields
+                      disabled={isFormLocked}
+                      name={manualPartnerName}
+                      onNameChange={(value) => {
+                        setManualPartnerName(value)
+                        setSearchedPartnerTerm("")
+                        setConfirmedNewPartner(false)
+                      }}
+                      website={manualPartnerUrl}
+                      onWebsiteChange={(value) => {
+                        setManualPartnerUrl(value)
+                        setSearchedPartnerTerm("")
+                        setConfirmedNewPartner(false)
+                      }}
+                      searchTerm={partnerSearchTerm}
+                      searchedTerm={searchedPartnerTerm}
+                      matches={partnerMatches}
+                      isSearching={isSearchingPartners}
+                      hasSearchError={partnerSearchFailed}
+                      confirmedNewPartner={confirmedNewPartner}
+                      onRetrySearch={() => {
+                        setSearchedPartnerTerm(partnerSearchTerm)
+                        void searchEventPartners(partnerSearchTerm)
+                      }}
+                      onSelectMatch={(partner) => {
+                        setMatchedPartner(partner)
+                        setPartnerId(partner.id)
+                        setManualPartnerName(partner.name)
+                        setManualPartnerUrl(partner.websiteUrl ?? "")
+                        setEventId("")
+                        setConfirmedNewPartner(false)
+                      }}
+                      onConfirmNew={() => setConfirmedNewPartner(true)}
+                    />
+                  ) : null}
+
+                  <CatalogEventSelector
+                    events={events}
+                    selectedPartner={Boolean(selectedPartner)}
+                    value={eventId}
+                    disabled={isFormLocked}
+                    isFetching={isFetchingEvents}
+                    error={eventsError}
+                    onRetry={() => void refetchEvents()}
+                    onChange={setEventId}
+                  />
+
+                  {isManualEvent ? (
+                    <ManualEventFields
+                      disabled={isFormLocked}
+                      name={manualEventName}
+                      onNameChange={setManualEventName}
+                      url={manualEventUrl}
+                      onUrlChange={setManualEventUrl}
+                      date={manualEventDate}
+                      onDateChange={setManualEventDate}
+                      time={manualEventTime}
+                      onTimeChange={setManualEventTime}
+                      venue={manualEventVenue}
+                      onVenueChange={setManualEventVenue}
+                    />
+                  ) : null}
+                </section>
+              ) : null}
+
+              <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
                 {sellStep === "review" ? (
                   <ConfirmedTicketDetails
                     ticketCategory={ticketCategory}
@@ -1207,104 +1285,94 @@ export default function SellPage() {
                     ticketDetails={ticketDetails}
                     onTicketDetailsChange={updateTicketDetails}
                     quantity={qty}
-                    onQuantityChange={setQty}
+                    onQuantityChange={handleQuantityChange}
                     isFormLocked={isFormLocked}
                     isSubmitting={isSubmitting}
                     hasPendingSubmission={hasPendingSubmission}
                   />
                 ) : sellStep === "details" ? (
                   <>
-                    <h2 className="mb-4 text-[12px] font-semibold uppercase tracking-wide text-[#111111]">
+                    <h2 className="mb-2 font-display text-sm font-bold tracking-wider text-ink uppercase">
                       Ticket basics
                     </h2>
-                    <p className="mb-4 text-[12px] text-[#62656A]">
+                    <p className="mb-4 text-xs leading-relaxed text-ink-secondary">
                       Choose the ticket tier and number of files to upload.
                       Detailed seat and access information can be confirmed
                       after the tickets are screened.
                     </p>
                     <div className="grid gap-4 md:grid-cols-2">
-                      <div>
-                        <label
-                          htmlFor="ticket-category"
-                          className="mb-1.5 block text-[12px] font-medium text-[#111111]"
-                        >
-                          Ticket tier or package name
-                        </label>
-                        <input
-                          id="ticket-category"
-                          required
-                          maxLength={100}
-                          disabled={isFormLocked}
-                          value={ticketCategory}
-                          onChange={(event) =>
-                            setTicketCategory(event.target.value)
-                          }
-                          placeholder="e.g. General Admission"
-                          className="w-full rounded-lg border px-4 py-2.5 text-[14px]"
-                          style={{
-                            backgroundColor: "#FAFAF7",
-                            borderColor: "#E8E9EB",
-                            color: "#111111",
-                          }}
-                        />
-                      </div>
-                      <div>
-                        <label className="mb-1.5 block text-[12px] font-medium text-[#111111]">
-                          Number of tickets or packages
-                        </label>
-                        <input
-                          type="number"
-                          min={1}
-                          max={10}
-                          step={1}
-                          required
-                          disabled={isSubmitting || hasPendingSubmission}
-                          value={qty}
-                          onChange={(event) =>
-                            setQty(Number(event.target.value) || 1)
-                          }
-                          className="w-full rounded-lg border px-4 py-2.5 text-[14px]"
-                          style={{
-                            backgroundColor: "#FAFAF7",
-                            borderColor: "#E8E9EB",
-                            color: "#111111",
-                          }}
-                        />
-                      </div>
+                      <Input
+                        id="ticket-category"
+                        label="Ticket tier or package name"
+                        required
+                        maxLength={100}
+                        disabled={isFormLocked}
+                        value={ticketCategory}
+                        onChange={(event) =>
+                          setTicketCategory(event.target.value)
+                        }
+                        placeholder="e.g. General Admission"
+                      />
+                      <Input
+                        id="sell-ticket-quantity"
+                        label="Number of tickets or packages"
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={10}
+                        step={1}
+                        required
+                        disabled={isSubmitting || hasPendingSubmission}
+                        value={qty}
+                        onChange={(event) =>
+                          handleQuantityChange(Number(event.target.value) || 1)
+                        }
+                        className="font-mono-data"
+                      />
+                    </div>
+
+                    <div className="mt-6 border-t border-border pt-5">
+                      <Button
+                        variant="primary"
+                        size="lg"
+                        fullWidth
+                        disabled={primaryActionDisabled}
+                        onClick={() => void handlePublishListing()}
+                      >
+                        {primaryActionLabel}
+                      </Button>
                     </div>
                   </>
                 ) : (
-                  <h2
-                    className="text-[12px] font-semibold uppercase tracking-wide mb-4"
-                    style={{ color: "#111111" }}
-                  >
+                  <h2 className="mb-4 font-display text-sm font-bold tracking-wider text-ink uppercase">
                     Upload and screen tickets
                   </h2>
                 )}
+
                 {sellStep === "review" ? (
-                  <div className="space-y-3">
-                    <div className="rounded-lg border border-[#E8E9EB] bg-[#FAFAF7] p-4">
-                      <p className="text-[15px] font-semibold text-[#111111]">
+                  <div className="mt-5 space-y-3">
+                    <div className="rounded-xl border border-border bg-canvas p-4">
+                      <p className="font-display text-base font-bold text-ink">
                         {previewEventName || "Event details"}
                       </p>
-                      <p className="mt-1 text-[12px] text-[#292B2F]">
+                      <p className="mt-1 font-mono-data text-xs text-ink-secondary">
                         {[previewEventDate, previewEventVenue]
                           .filter(Boolean)
                           .join(" · ") || "Event date or venue not provided"}
                       </p>
                     </div>
-                    <div className="rounded-lg border border-[#E8E9EB] p-4">
-                      <p className="text-[13px] font-semibold text-[#111111]">
+                    <div className="rounded-xl border border-border p-4">
+                      <p className="text-sm font-semibold text-ink">
                         {ticketCategory} ·{" "}
                         {LISTING_TICKET_TYPE_LABELS[ticketType]}
                       </p>
-                      <p className="mt-1 text-[12px] text-[#292B2F]">
+                      <p className="mt-1 text-xs text-ink-secondary">
                         {qty} {isPackage ? "packages" : "tickets"} ·{" "}
                         {previewTicketDetails.slice(1).join(" · ") ||
                           "No additional seat or access details"}
                       </p>
                     </div>
-                    <p className="rounded-lg border border-[#E8E9EB] px-3 py-2.5 text-[12px] text-[#292B2F]">
+                    <p className="rounded-xl border border-border bg-canvas px-3.5 py-2.5 text-xs text-ink-secondary">
                       Ticket screening is not proof that a ticket is authentic,
                       valid, or unused. Review your details and price before
                       publishing.
@@ -1312,71 +1380,66 @@ export default function SellPage() {
                     <button
                       type="button"
                       onClick={() => setSellStep("uploads")}
-                      className="text-[12px] font-medium underline underline-offset-2 text-[#111111]"
+                      className="text-xs font-semibold text-ink underline decoration-violet underline-offset-4 hover:text-violet focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
                     >
                       Back to ticket files
                     </button>
                   </div>
                 ) : null}
+
                 {sellStep === "review" ? (
-                  <div className="mt-4 rounded-lg border border-[#E8E9EB] bg-white p-4">
-                    <h3 className="text-[13px] font-semibold text-[#111111]">
+                  <div className="mt-4 rounded-xl border border-border bg-card p-4">
+                    <h3 className="font-display text-sm font-bold text-ink">
                       Before you publish
                     </h3>
-                    <p className="mt-2 text-[12px] text-[#292B2F]">
+                    <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
                       Identity verification is required to publish. A verified
                       payout account may also be required, depending on the
                       payment provider.
                     </p>
-                    <div className="mt-3 flex flex-wrap gap-4 text-[12px]">
-                      <span>Identity: {kycProfile?.status ?? "checking"}</span>
+                    <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs">
+                      <span className="font-mono-data text-ink">
+                        Identity: {kycProfile?.status ?? "checking"}
+                      </span>
                       <Link
                         href="/account/kyc"
-                        className="font-medium underline underline-offset-2 text-[#111111]"
+                        className="font-semibold text-ink underline decoration-violet underline-offset-2 hover:text-violet"
                       >
                         Review identity verification
                       </Link>
-                      <span>Payout account: {payoutStatus}</span>
+                      <span className="font-mono-data text-ink">
+                        Payout account: {payoutStatus}
+                      </span>
                       <Link
                         href="/payout-account"
-                        className="font-medium underline underline-offset-2 text-[#111111]"
+                        className="font-semibold text-ink underline decoration-violet underline-offset-2 hover:text-violet"
                       >
                         Manage payouts
                       </Link>
                     </div>
                     {kycError || payoutAccountsError ? (
-                      <ApiErrorNotice
-                        error={kycError ?? payoutAccountsError}
-                        fallback="Unable to check verification or payout status."
-                      />
+                      <div className="mt-3">
+                        <ApiErrorNotice
+                          error={kycError ?? payoutAccountsError}
+                          fallback="Unable to check verification or payout status."
+                        />
+                      </div>
                     ) : null}
                   </div>
                 ) : null}
+
                 {sellStep === "uploads" &&
                 manualReviewStatus !== "not_submitted" ? (
                   <div
-                    className="mb-4 rounded-lg border px-3 py-2.5 text-[12px]"
-                    style={{
-                      backgroundColor:
-                        manualReviewStatus === "approved"
-                          ? "#E7F4EC"
-                          : manualReviewStatus === "rejected"
-                            ? "#FFF0EF"
-                            : "#FFF8E7",
-                      borderColor:
-                        manualReviewStatus === "approved"
-                          ? "#B7D8C1"
-                          : manualReviewStatus === "rejected"
-                            ? "#E5B6B2"
-                            : "#EAD9A8",
-                      color:
-                        manualReviewStatus === "approved"
-                          ? "#22633D"
-                          : manualReviewStatus === "rejected"
-                            ? "#A03B32"
-                            : "#6A5318",
-                    }}
                     role="status"
+                    className={[
+                      "mb-4 rounded-xl border px-3.5 py-3 text-xs leading-relaxed font-medium",
+                      manualReviewStatus === "approved"
+                        ? "border-success-border bg-success-soft text-success"
+                        : manualReviewStatus === "rejected"
+                          ? "border-danger-border bg-danger-soft text-danger"
+                          : "border-warning-border bg-warning-soft text-warning",
+                    ].join(" ")}
                   >
                     {manualReviewStatus === "pending"
                       ? "Your ticket evidence is submitted and the listing is not live. You can leave this page; an in-app notification will be available when staff decide."
@@ -1389,14 +1452,10 @@ export default function SellPage() {
                           }`}
                   </div>
                 ) : null}
+
                 {sellStep === "uploads" && isManualEvent ? (
                   <p
-                    className="mb-4 rounded-lg border px-3 py-2.5 text-[12px]"
-                    style={{
-                      backgroundColor: "#FFF8E7",
-                      borderColor: "#EAD9A8",
-                      color: "#6A5318",
-                    }}
+                    className="mb-4 rounded-xl border border-warning-border bg-warning-soft px-3.5 py-3 text-xs leading-relaxed font-medium text-warning"
                     role="status"
                   >
                     This event is awaiting approval. Upload verification may
@@ -1405,28 +1464,69 @@ export default function SellPage() {
                     to retry.
                   </p>
                 ) : null}
+
                 {sellStep === "uploads" ? (
-                  <TicketUploadSection
-                    quantity={qty}
-                    isPackage={isPackage}
-                    files={ticketFiles}
-                    verifiedSlots={verifiedTicketSlots}
-                    uploadingSlot={uploadingTicketSlot}
-                    verifyingSlot={verifyingTicketSlot}
-                    failedSlots={failedTicketSlots}
-                    uploadedSlots={uploadedTicketSlots}
-                    statuses={ticketSlotStatuses}
-                    ocrSummaries={ticketOcrSummaries}
-                    uploadProgress={uploadProgress}
-                    isSubmitting={isSubmitting}
-                    manualReviewSubmitted={manualReviewSubmitted}
-                    onFileChange={setTicketFile}
-                    onCancelUpload={() =>
-                      uploadAbortController.current?.abort()
-                    }
-                  />
+                  <>
+                    <TicketUploadSection
+                      quantity={qty}
+                      isPackage={isPackage}
+                      files={ticketFiles}
+                      verifiedSlots={verifiedTicketSlots}
+                      uploadingSlot={uploadingTicketSlot}
+                      verifyingSlot={verifyingTicketSlot}
+                      failedSlots={failedTicketSlots}
+                      uploadedSlots={uploadedTicketSlots}
+                      statuses={ticketSlotStatuses}
+                      ocrSummaries={ticketOcrSummaries}
+                      uploadProgress={uploadProgress}
+                      isSubmitting={isSubmitting}
+                      manualReviewSubmitted={manualReviewSubmitted}
+                      onFileChange={setTicketFile}
+                      onCancelUpload={() =>
+                        uploadAbortController.current?.abort()
+                      }
+                    />
+
+                    <div className="mt-6 space-y-3 border-t border-border pt-5">
+                      {manualReviewStatus === "pending" ? (
+                        <Link
+                          href="/account/my-listings"
+                          className={buttonStyles({
+                            variant: "primary",
+                            size: "lg",
+                            fullWidth: true,
+                          })}
+                        >
+                          Go to seller workspace
+                        </Link>
+                      ) : (
+                        <Button
+                          variant="primary"
+                          size="lg"
+                          fullWidth
+                          disabled={primaryActionDisabled}
+                          onClick={() => void handlePublishListing()}
+                        >
+                          {primaryActionLabel}
+                        </Button>
+                      )}
+
+                      {showManualReviewAction ? (
+                        <Button
+                          variant="secondary"
+                          size="md"
+                          fullWidth
+                          disabled={isSubmitting}
+                          onClick={() => void handleManualTicketReview()}
+                        >
+                          Request staff review for tickets that could not be
+                          verified
+                        </Button>
+                      ) : null}
+                    </div>
+                  </>
                 ) : null}
-              </div>
+              </section>
             </div>
 
             <ListingPreview
@@ -1441,94 +1541,80 @@ export default function SellPage() {
               price={price}
               onPriceChange={setPrice}
               isSubmitting={isSubmitting}
-              showSellerWorkspaceLink={
-                sellStep === "uploads" && manualReviewStatus === "pending"
-              }
               onPublish={handlePublishListing}
-              publishDisabled={
-                isSubmitting || (!hasPendingSubmission && isFetchingEvents)
-              }
-              publishLabel={
-                isSubmitting
-                  ? "Working…"
-                  : sellStep === "review"
-                    ? "Publish listing"
-                    : sellStep === "details"
-                      ? pendingCreatePayload
-                        ? "Retry saving details"
-                        : "Continue to ticket uploads"
-                      : manualReviewStatus === "approved"
-                        ? "Confirm listing details"
-                        : Object.values(ticketSlotStatuses).includes(
-                              "processing",
-                            )
-                          ? "Refresh ticket status"
-                          : pendingListingId
-                            ? verifiedTicketSlots.length === qty
-                              ? "Review listing and set price"
-                              : "Upload and verify tickets"
-                            : pendingCreatePayload
-                              ? "Retry listing creation"
-                              : "Publish listing"
-              }
-              showManualReviewButton={
-                Boolean(pendingListingId) &&
-                !manualReviewSubmitted &&
-                manualReviewStatus !== "approved" &&
-                new Set([...verifiedTicketSlots, ...uploadedTicketSlots])
-                  .size === qty &&
-                failedTicketSlots.length > 0
-              }
-              onManualReview={handleManualTicketReview}
-              statusMessage={statusMessage}
-              errorMessage={errorMessage}
+              publishDisabled={primaryActionDisabled}
+              publishLabel={primaryActionLabel}
             />
           </div>
 
-          <div
-            className="mt-8 bg-white border rounded-lg p-5"
-            style={{ borderColor: "#E8E9EB" }}
-          >
-            <div className="flex items-center justify-between gap-3 flex-wrap">
+          <section className="mt-10 rounded-2xl border border-border bg-card p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p
-                  className="text-[11px] font-medium tracking-widest uppercase"
-                  style={{ color: "#292B2F" }}
-                >
-                  Tips
+                <p className="font-mono-data text-[11px] font-semibold tracking-wider text-violet uppercase">
+                  Seller Guide
                 </p>
-                <h3
-                  className="text-[15px] font-semibold mt-1"
-                  style={{ color: "#111111" }}
-                >
+                <h2 className="mt-1 font-display text-lg font-bold text-ink">
                   How to sell faster
-                </h3>
+                </h2>
               </div>
               <Link
-                href="/account"
-                className="text-[13px] underline underline-offset-2"
-                style={{ color: "#111111" }}
+                href="/account/my-listings"
+                className="text-sm font-semibold text-ink underline decoration-violet underline-offset-4 hover:text-violet"
               >
                 View my listings
               </Link>
             </div>
             <div className="mt-4 grid gap-4 md:grid-cols-3">
               {[
-                "Add a clear section and seat map so buyers know exactly what they’re getting.",
-                "Price within a realistic range to attract a quick, authentic sale.",
-                "Keep your listing active and respond to buyer messages promptly.",
+                "Upload crisp original PDF or PNG ticket files so automated screening passes quickly.",
+                "Price fairly in Naira—check active marketplace listings for the same event.",
+                "Complete identity verification and payout setup early so funds settle smoothly after your sale.",
               ].map((item) => (
                 <div
                   key={item}
-                  className="border rounded-lg p-4 text-[13px]"
-                  style={{ borderColor: "#E8E9EB", color: "#292B2F" }}
+                  className="rounded-xl border border-border bg-canvas p-4 text-sm leading-relaxed text-ink-secondary"
                 >
                   {item}
                 </div>
               ))}
             </div>
-          </div>
+          </section>
         </ProtectedRoute>
+
+        <Dialog
+          open={pendingQuantityReduction !== null}
+          onClose={() => setPendingQuantityReduction(null)}
+          title="Reduce ticket quantity?"
+          description={
+            pendingQuantityReduction !== null
+              ? `Reducing the quantity to ${pendingQuantityReduction} will remove ticket files in the extra slots.`
+              : undefined
+          }
+          maxWidthClass="max-w-md"
+        >
+          <div className="flex justify-end gap-3">
+            <Button
+              variant="secondary"
+              size="md"
+              autoFocus
+              onClick={() => setPendingQuantityReduction(null)}
+            >
+              Keep current quantity
+            </Button>
+            <Button
+              variant="danger"
+              size="md"
+              onClick={() => {
+                if (pendingQuantityReduction !== null) {
+                  applyQuantityChange(pendingQuantityReduction)
+                }
+                setPendingQuantityReduction(null)
+              }}
+            >
+              Reduce quantity
+            </Button>
+          </div>
+        </Dialog>
       </main>
     </div>
   )

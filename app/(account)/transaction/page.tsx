@@ -1,10 +1,17 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useMemo, useState } from "react"
-import AccountPageShell, {
-  ResourceCard,
-} from "../../../components/account/AccountPageShell"
+import { useSearchParams } from "next/navigation"
+import { Suspense, useEffect, useMemo, useState } from "react"
+import { ReceiptText, RefreshCw, Search } from "lucide-react"
+import BuyerPageShell from "../../../components/account/BuyerPageShell"
+import SellerPageShell from "../../../components/account/SellerPageShell"
+import ApiErrorNotice from "../../../components/ui/ApiErrorNotice"
+import Button, { buttonStyles } from "../../../components/ui/Button"
+import EmptyState from "../../../components/ui/EmptyState"
+import ResourceCard from "../../../components/ui/ResourceCard"
+import { Skeleton } from "../../../components/ui/Skeleton"
+import Toast from "../../../components/ui/Toast"
 import {
   useGetPaymentsQuery,
   useLazyGetPaymentsQuery,
@@ -34,7 +41,11 @@ function matchesSearch(
   return searchable.some((value) => value?.toLowerCase().includes(query))
 }
 
-export default function TransactionPage() {
+function TransactionPageContent() {
+  const searchParams = useSearchParams()
+  const isSellerView = searchParams.get("view") === "seller"
+  const Shell = isSellerView ? SellerPageShell : BuyerPageShell
+
   const { data, error, isLoading, isFetching, refetch } =
     useGetPaymentsQuery(undefined)
   const [loadPage] = useLazyGetPaymentsQuery()
@@ -179,21 +190,16 @@ export default function TransactionPage() {
   }
 
   return (
-    <AccountPageShell eyebrow="Money" title="Transactions">
-      <p className="mb-5 max-w-3xl text-[14px] leading-relaxed text-[#292B2F]">
-        Payments and refunds recorded against your orders. Orders track tickets;
-        this page tracks money movements.{" "}
+    <Shell eyebrow="Money" title="Transactions">
+      <p className="mb-4 max-w-3xl text-sm leading-relaxed text-ink-secondary">
+        Payments and refunds recorded against your orders.{" "}
         <Link
           href="/payout-account"
-          className="font-medium underline underline-offset-2"
+          className="font-semibold text-ink underline decoration-violet underline-offset-4 hover:text-violet"
         >
           Manage payout settings
         </Link>
         .
-      </p>
-      <p className="mb-3 text-[12px] text-[#62656A]">
-        Filters apply to transactions currently loaded. Load more to include
-        older records; CSV export includes all pages that match your filters.
       </p>
 
       <TransactionFilters
@@ -207,24 +213,31 @@ export default function TransactionPage() {
         onSearchChange={setSearch}
         onExport={() => void exportTransactions()}
       />
+
       {exportError ? (
-        <p role="alert" className="mb-4 text-[13px] text-[#8A3028]">
-          {exportError}
-        </p>
+        <div className="mb-4">
+          <Toast variant="danger" message={exportError} />
+        </div>
       ) : null}
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <p className="text-[12px] text-[#62656A]">
+
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <p className="font-mono-data text-xs text-ink-muted">
           {filteredTransactions.length} transaction
           {filteredTransactions.length === 1 ? "" : "s"}
           {isFetching && !isLoading ? " · Updating…" : ""}
+          {nextCursor ? " (loaded pages)" : ""}
         </p>
         {data && !isLoading ? (
           <button
             type="button"
             onClick={() => void refetch()}
             disabled={isFetching}
-            className="text-[12px] underline underline-offset-2 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink underline decoration-border-strong underline-offset-4 hover:text-violet disabled:opacity-60"
           >
+            <RefreshCw
+              className={`size-3.5 ${isFetching ? "animate-spin" : ""}`}
+              aria-hidden="true"
+            />
             Refresh
           </button>
         ) : null}
@@ -232,20 +245,17 @@ export default function TransactionPage() {
 
       {isLoading ? (
         <ResourceCard>
-          <div
-            className="animate-pulse space-y-4"
-            aria-label="Loading transactions"
-          >
+          <div className="space-y-4" aria-label="Loading transactions">
             {[0, 1, 2].map((row) => (
               <div
                 key={row}
-                className="flex items-center justify-between gap-6 border-b border-[#E8E9EB] pb-4 last:border-0 last:pb-0"
+                className="flex items-center justify-between gap-6 border-b border-border pb-4 last:border-0 last:pb-0"
               >
                 <div className="flex-1 space-y-2">
-                  <div className="h-4 w-48 rounded bg-[#E8E9EB]" />
-                  <div className="h-3 w-64 max-w-full rounded bg-[#F0F0EE]" />
+                  <Skeleton className="h-4 w-48" />
+                  <Skeleton className="h-3 w-64 max-w-full" />
                 </div>
-                <div className="h-5 w-24 rounded bg-[#E8E9EB]" />
+                <Skeleton className="h-5 w-24" />
               </div>
             ))}
           </div>
@@ -254,92 +264,97 @@ export default function TransactionPage() {
           </span>
         </ResourceCard>
       ) : error ? (
-        <ResourceCard>
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <p role="alert" className="text-[13px] text-[#8A3028]">
-              We couldn’t load your transactions.
-            </p>
-            <button
-              type="button"
-              onClick={() => void refetch()}
-              disabled={isFetching}
-              className="rounded-lg bg-[#111111] px-4 py-2 text-[13px] font-semibold text-[#FAFAF7] disabled:opacity-60"
-            >
-              {isFetching ? "Retrying…" : "Retry"}
-            </button>
-          </div>
-        </ResourceCard>
+        <ApiErrorNotice
+          error={error}
+          fallback="We couldn’t load your transactions."
+          onRetry={() => void refetch()}
+        />
       ) : transactions.length === 0 ? (
-        <ResourceCard>
-          <h2 className="text-[15px] font-semibold text-[#111111]">
-            No transactions yet
-          </h2>
-          <p className="mt-1 text-[13px] text-[#292B2F]">
-            Payments and refunds will appear here when you buy or sell tickets.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <Link
-              href="/"
-              className="rounded-lg bg-[#111111] px-4 py-2.5 text-[13px] font-semibold text-[#FAFAF7]"
-            >
-              Find events
-            </Link>
-            <Link
-              href="/sell"
-              className="rounded-lg border border-[#111111] px-4 py-2.5 text-[13px] font-semibold text-[#111111]"
-            >
-              Sell a ticket
-            </Link>
-          </div>
-        </ResourceCard>
+        <EmptyState
+          icon={ReceiptText}
+          title="No transactions yet"
+          description="Payments and refunds will appear here when you buy or sell tickets."
+          action={
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/events"
+                className={buttonStyles({ variant: "primary", size: "md" })}
+              >
+                Find events
+              </Link>
+              <Link
+                href="/sell"
+                className={buttonStyles({ variant: "secondary", size: "md" })}
+              >
+                Sell a ticket
+              </Link>
+            </div>
+          }
+        />
       ) : filteredTransactions.length === 0 ? (
-        <ResourceCard>
-          <p className="text-[14px] font-medium text-[#111111]">
-            No transactions match these filters.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setDateRange("all")
-              setTransactionType("all")
-              setSearch("")
-            }}
-            className="mt-3 text-[13px] font-medium underline underline-offset-2"
-          >
-            Clear filters
-          </button>
-        </ResourceCard>
+        <EmptyState
+          icon={Search}
+          title="No transactions match these filters"
+          description="Try clearing your filters or loading older records."
+          action={
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setDateRange("all")
+                setTransactionType("all")
+                setSearch("")
+              }}
+            >
+              Clear filters
+            </Button>
+          }
+        />
       ) : (
         <ResourceCard>
-          <TransactionList transactions={filteredTransactions} />
+          <TransactionList
+            transactions={filteredTransactions}
+            sellerView={isSellerView}
+          />
         </ResourceCard>
       )}
 
       {pageError ? (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <p role="alert" className="text-[13px] text-[#8A3028]">
+          <p role="alert" className="text-sm font-medium text-danger">
             {pageError}
           </p>
           <button
             type="button"
             onClick={() => void loadMore()}
             disabled={loadingMore}
-            className="text-[13px] font-medium underline underline-offset-2 disabled:opacity-60"
+            className="text-sm font-semibold text-ink underline underline-offset-4 disabled:opacity-60"
           >
             Retry
           </button>
         </div>
       ) : null}
+
       {nextCursor ? (
-        <button
-          type="button"
-          disabled={loadingMore}
-          onClick={() => void loadMore()}
-          className="mt-4 rounded-lg bg-[#111111] px-5 py-3 text-[13px] font-semibold text-[#FAFAF7] disabled:opacity-60"
-        >
-          {loadingMore ? "Loading…" : "Load more"}
-        </button>
+        <div className="mt-5">
+          <Button
+            variant="primary"
+            size="md"
+            disabled={loadingMore}
+            onClick={() => void loadMore()}
+          >
+            {loadingMore ? "Loading…" : "Load more"}
+          </Button>
+        </div>
       ) : null}
-    </AccountPageShell>
+    </Shell>
+  )
+}
+
+export default function TransactionPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
+      <TransactionPageContent />
+    </Suspense>
   )
 }

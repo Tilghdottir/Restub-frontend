@@ -2,7 +2,9 @@
 
 import Link from "next/link"
 import { useEffect, useState } from "react"
+import { Clock, ShieldAlert } from "lucide-react"
 import Header from "../../../../components/ui/Header"
+import { buttonStyles } from "../../../../components/ui/Button"
 import { getSupportMailto } from "../../../../lib/support"
 
 export default function CheckoutConfirmationPage() {
@@ -26,74 +28,64 @@ export default function CheckoutConfirmationPage() {
     setExpiresAt(params.get("expiresAt") ?? "")
   }, [])
 
+  const StatusIcon = status === "unknown" ? ShieldAlert : Clock
+
   return (
-    <div className="min-h-screen" style={{ backgroundColor: "#FAFAF7" }}>
+    <div className="min-h-screen bg-canvas">
       <Header />
-      <main className="max-w-xl mx-auto px-6 py-16">
-        <div
-          className="bg-white border rounded-lg p-8 text-center"
-          style={{ borderColor: "#E8E9EB" }}
-        >
-          <div
-            className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full text-2xl font-bold"
-            style={{
-              backgroundColor: "#111111",
-              color: "#FAFAF7",
-            }}
-          >
-            …
+      <main className="mx-auto max-w-xl px-4 py-14 sm:px-6">
+        <div className="rounded-3xl border border-border bg-card p-8 text-center">
+          <div className="mx-auto mb-5 flex size-16 items-center justify-center rounded-2xl border border-warning-border bg-warning-soft text-warning">
+            <StatusIcon className="size-8" aria-hidden="true" />
           </div>
-          <p
-            className="text-[11px] font-medium tracking-widest uppercase"
-            style={{ color: "#292B2F" }}
-          >
+
+          <p className="font-mono-data text-xs font-semibold tracking-wider text-ink-muted uppercase">
             {status === "verification"
               ? "Identity verification pending"
               : status === "payment"
                 ? "Payment processing"
-                : "Order status not confirmed"}
+                : "Order status pending"}
           </p>
-          <h1 className="mt-2 text-3xl font-bold" style={{ color: "#111111" }}>
+          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink">
             {status === "verification"
               ? "We’re reviewing your identity."
               : status === "payment"
                 ? "Your payment is being processed."
                 : "We can’t confirm your payment yet."}
           </h1>
-          <p className="mt-3 text-[14px]" style={{ color: "#292B2F" }}>
+          <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
             {status === "verification"
-              ? "Your listing has been reserved while verification completes. We’ll email you when the order can proceed. No payment has been taken yet."
+              ? "Your tickets are reserved while identity verification completes. We’ll email you when your order is ready for payment—nothing has been charged yet."
               : status === "payment"
-                ? "The order was received, but the payment provider has not confirmed payment yet. We’ll email you when the order status updates."
-                : "A payment-provider redirect or URL parameter is not proof of payment. Check your order or email for the latest backend-confirmed status. "}
-            {orderRef && (
-              <span className="font-mono-data font-semibold">{orderRef}</span>
-            )}
+                ? "Your order was received, and we are awaiting final confirmation from the payment provider. We’ll email you as soon as the status updates."
+                : "We haven’t received final confirmation from the payment provider yet. Check your email or orders page for the latest confirmed status."}
           </p>
-          {status === "verification" && expiresAt && (
-            <p className="mt-3 text-[12px]" style={{ color: "#292B2F" }}>
+
+          {orderRef ? (
+            <div className="mt-4 inline-flex items-center rounded-xl border border-border bg-canvas px-4 py-2 font-mono-data text-sm font-semibold text-ink">
+              {orderRef}
+            </div>
+          ) : null}
+
+          {status === "verification" && expiresAt ? (
+            <p className="mt-3 font-mono-data text-xs text-ink-muted">
               Reservation expires:{" "}
               {Number.isNaN(Date.parse(expiresAt))
                 ? "time unavailable"
                 : new Date(expiresAt).toLocaleString()}
             </p>
-          )}
+          ) : null}
+
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
             <Link
               href="/"
-              className="inline-flex items-center justify-center rounded-lg border px-5 py-3 text-[14px] font-semibold"
-              style={{
-                borderColor: "#E8E9EB",
-                color: "#111111",
-                backgroundColor: "#FFFFFF",
-              }}
+              className={buttonStyles({ variant: "primary", size: "md" })}
             >
               Continue browsing
             </Link>
             <a
               href={getSupportMailto(orderRef)}
-              className="inline-flex items-center justify-center rounded-lg border px-5 py-3 text-[14px] font-semibold"
-              style={{ borderColor: "#E8E9EB", color: "#111111" }}
+              className={buttonStyles({ variant: "secondary", size: "md" })}
             >
               Contact support
             </a>

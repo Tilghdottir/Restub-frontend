@@ -84,6 +84,8 @@ const ordersApi = rtkApi.injectEndpoints({
           "AccountSummary",
           "Order",
           "Listings",
+          "OrganizerEvents",
+          "Tickets",
           "Transactions",
         ],
       }),

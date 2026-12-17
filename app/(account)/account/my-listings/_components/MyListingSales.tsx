@@ -1,7 +1,21 @@
 import Link from "next/link"
-import { ResourceCard } from "../../../../../components/account/AccountPageShell"
+import { ArrowRight } from "lucide-react"
 import ApiErrorNotice from "../../../../../components/ui/ApiErrorNotice"
+import Badge, { type BadgeVariant } from "../../../../../components/ui/Badge"
+import { buttonStyles } from "../../../../../components/ui/Button"
+import ResourceCard from "../../../../../components/ui/ResourceCard"
+import { Skeleton } from "../../../../../components/ui/Skeleton"
 import type { DashboardTicketSummary } from "../../../../../lib/account-data/types"
+
+function saleBadgeVariant(status: string): BadgeVariant {
+  const normalized = status.toLowerCase()
+  if (normalized === "valid" || normalized === "fulfilled" || normalized === "paid") {
+    return "success"
+  }
+  if (normalized === "sold" || normalized.includes("pending")) return "warning"
+  if (normalized === "cancelled" || normalized === "refunded") return "danger"
+  return "neutral"
+}
 
 export default function MyListingSales({
   sales,
@@ -13,29 +27,31 @@ export default function MyListingSales({
   isLoading: boolean
 }) {
   return (
-    <section className="mt-8" aria-labelledby="seller-sales-heading">
-      <div className="mb-3">
-        <p className="text-[11px] uppercase tracking-wide text-[#292B2F]">
+    <section className="mt-10" aria-labelledby="seller-sales-heading">
+      <div className="mb-4">
+        <p className="font-mono-data text-[11px] font-semibold tracking-wider text-violet uppercase">
           Orders, delivery, and settlement
         </p>
         <h2
           id="seller-sales-heading"
-          className="mt-1 text-[19px] font-semibold text-[#111111]"
+          className="mt-1 font-display text-xl font-bold text-ink"
         >
           Sales
         </h2>
       </div>
+
       <ApiErrorNotice
         error={error}
         fallback="Unable to load seller order status."
       />
+
       {isLoading ? (
-        <ResourceCard>
-          <p className="text-[13px] text-[#292B2F]">Loading sales…</p>
-        </ResourceCard>
+        <div role="status" aria-label="Loading sales" className="space-y-3">
+          <Skeleton className="h-20 w-full rounded-2xl" />
+        </div>
       ) : sales.length === 0 ? (
         <ResourceCard>
-          <p className="text-[13px] text-[#292B2F]">
+          <p className="text-sm text-ink-secondary">
             Sales and delivery updates will appear here. Open an order to manage
             ticket delivery and escrow status.
           </p>
@@ -45,20 +61,30 @@ export default function MyListingSales({
           {sales.map((sale) => (
             <ResourceCard key={sale.orderId}>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="text-[14px] font-semibold text-[#111111]">
-                    {sale.eventTitle}
-                  </p>
-                  <p className="mt-1 text-[12px] text-[#292B2F]">
-                    {sale.quantity} ticket{sale.quantity === 1 ? "" : "s"} ·{" "}
-                    {sale.status.replace(/_/g, " ")}
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-display text-base font-bold text-ink">
+                      {sale.eventTitle}
+                    </p>
+                    <Badge variant={saleBadgeVariant(sale.status)}>
+                      {sale.status.replace(/_/g, " ")}
+                    </Badge>
+                  </div>
+                  <p className="mt-1 font-mono-data text-xs text-ink-secondary">
+                    {sale.quantity} ticket{sale.quantity === 1 ? "" : "s"}
+                    {sale.eventDate
+                      ? ` · ${new Date(sale.eventDate).toLocaleDateString("en-NG")}`
+                      : ""}
+                    {sale.attention ? ` · ${sale.attention}` : ""}
                   </p>
                 </div>
+
                 <Link
-                  href={`/account/purchases/${encodeURIComponent(sale.orderId)}`}
-                  className="shrink-0 text-[12px] font-medium text-[#111111] underline underline-offset-2"
+                  href={`/account/purchases/${encodeURIComponent(sale.orderId)}?from=seller`}
+                  className={buttonStyles({ variant: "secondary", size: "sm" })}
                 >
-                  View delivery and payout status
+                  Manage delivery & payout
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
                 </Link>
               </div>
             </ResourceCard>

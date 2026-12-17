@@ -2,27 +2,29 @@ export default function AdminDetail({
   label,
   value,
   compact = false,
+  mono = false,
 }: {
   label: string
   value: string
   compact?: boolean
+  mono?: boolean
 }) {
   return (
     <div className="min-w-0">
-      <p
-        className={`font-medium uppercase tracking-wide text-[#292B2F] ${
+      <dt
+        className={`font-mono-data font-semibold tracking-wide text-ink-muted uppercase ${
           compact ? "text-[10px]" : "text-[11px]"
         }`}
       >
         {label}
-      </p>
-      <p
-        className={`mt-1 break-all text-[#111111] ${
-          compact ? "text-[12px]" : "text-[13px]"
-        }`}
+      </dt>
+      <dd
+        className={`mt-1 break-all text-ink ${
+          compact ? "text-xs" : "text-sm"
+        } ${mono ? "font-mono-data" : ""}`.trim()}
       >
         {value}
-      </p>
+      </dd>
     </div>
   )
 }

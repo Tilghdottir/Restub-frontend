@@ -14,6 +14,7 @@ export const STAFF_PERMISSIONS = [
   "infrastructure:read",
   "tickets:review",
   "events:manage",
+  "orders:resolve",
 ] as const
 export type StaffPermission = typeof STAFF_PERMISSIONS[number]
 const staffPermissionSet: ReadonlySet<string> = new Set(STAFF_PERMISSIONS)
@@ -31,6 +32,23 @@ export type AuthTokenResponse = {
   refreshToken: string
 }
 
+export const USER_TYPES = [
+  "customer",
+  "organizer",
+  "event_staff",
+  "platform",
+] as const
+export type UserType = typeof USER_TYPES[number]
+
+export type OrganizerRole = "owner" | "manager" | "finance"
+
+export type OrganizerMembership = {
+  organizerProfileId: string
+  displayName: string
+  status: "pending" | "approved" | "suspended" | "rejected"
+  role: OrganizerRole
+}
+
 export type AuthUserResponse = {
   sub: string
   email: string
@@ -39,7 +57,9 @@ export type AuthUserResponse = {
   phoneNumber?: string
   eventAlerts?: boolean
   exclusivePresaleOffers?: boolean
-  customerType: string
+  userType: UserType
+  activeOrganizerProfileId?: string | null
+  organizerMemberships: OrganizerMembership[]
   tokenVersion?: number
   staffRoles?: StaffRole[]
   permissions: StaffPermission[]

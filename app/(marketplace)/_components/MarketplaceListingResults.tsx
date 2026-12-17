@@ -1,150 +1,171 @@
-import type { ReactNode } from "react"
 import Link from "next/link"
+import { Search, Ticket } from "lucide-react"
 import EventMetadata from "../../../components/events/EventMetadata"
-import type { Event } from "../../../lib/data"
+import ApiErrorNotice from "../../../components/ui/ApiErrorNotice"
+import Button from "../../../components/ui/Button"
+import EmptyState from "../../../components/ui/EmptyState"
+import EventPosterArt from "../../../components/ui/EventPosterArt"
+import { ListingCardSkeleton } from "../../../components/ui/Skeleton"
+import type { ListingSummary } from "../../../lib/listings/models"
+import {
+  LISTING_TICKET_TYPE_LABELS,
+  isTicketPackage,
+} from "../../../lib/listings/ticket-types"
 import { formatNaira } from "../../../lib/money"
 
 export default function MarketplaceListingResults({
-  events,
+  listings,
   isLoading,
   error,
+  hasActiveFilters,
   hasMore,
   isLoadingMore,
   loadMoreError,
+  onClearFilters,
+  onRetry,
   onLoadMore,
 }: {
-  events: Event[]
+  listings: ListingSummary[]
   isLoading: boolean
   error: string | null
+  hasActiveFilters: boolean
   hasMore: boolean
   isLoadingMore: boolean
   loadMoreError: string | null
+  onClearFilters: () => void
+  onRetry: () => void
   onLoadMore: () => void
 }) {
   if (isLoading) {
-    return <EmptyState>Loading listings…</EmptyState>
-  }
-  if (error) {
-    return <EmptyState title="Unable to load listings">{error}</EmptyState>
-  }
-  if (!events.length) {
     return (
-      <EmptyState title="No listings found">
-        Try a different search term.
-      </EmptyState>
+      <div
+        aria-label="Loading resale listings"
+        className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      >
+        {Array.from({ length: 8 }).map((_, index) => (
+          <ListingCardSkeleton key={index} />
+        ))}
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <ApiErrorNotice
+        error={{ message: error }}
+        fallback="Unable to load listings."
+        onRetry={onRetry}
+      />
+    )
+  }
+
+  if (!listings.length) {
+    return (
+      <EmptyState
+        icon={hasActiveFilters ? Search : Ticket}
+        title={
+          hasActiveFilters ? "No matching listings" : "No resale listings yet"
+        }
+        description={
+          hasActiveFilters
+            ? "Try clearing your search or switching ticket filters."
+            : "Check back shortly or browse live primary events from organizers."
+        }
+        action={
+          hasActiveFilters ? (
+            <Button variant="secondary" size="sm" onClick={onClearFilters}>
+              Clear filters
+            </Button>
+          ) : undefined
+        }
+      />
     )
   }
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {events.map((event) => (
-          <EventCard key={event.id} event={event} />
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {listings.map((listing) => (
+          <ListingCard key={listing.id} listing={listing} />
         ))}
       </div>
+
       {hasMore ? (
-        <div className="mt-8 text-center">
+        <div className="mt-10 text-center">
           {loadMoreError ? (
-            <p className="mb-3 text-[13px] text-[#A03B32]" role="alert">
+            <p className="mb-3 text-sm font-medium text-danger" role="alert">
               Unable to load more listings. {loadMoreError}
             </p>
           ) : null}
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="lg"
             onClick={onLoadMore}
             disabled={isLoadingMore}
-            className="rounded-lg border bg-white px-5 py-3 text-[13px] font-semibold text-[#111111] disabled:opacity-60"
-            style={{ borderColor: "#E8E9EB" }}
           >
             {isLoadingMore ? "Loading…" : "Load more listings"}
-          </button>
+          </Button>
         </div>
       ) : null}
     </>
   )
 }
 
-function EmptyState({
-  title,
-  children,
-}: {
-  title?: string
-  children: ReactNode
-}) {
-  return (
-    <div
-      className="rounded-lg border bg-white py-20 text-center"
-      style={{ borderColor: "#E8E9EB" }}
-    >
-      {title ? (
-        <p className="mb-1 text-[14px] font-medium text-[#111111]">{title}</p>
-      ) : null}
-      <p className="text-[13px] text-[#292B2F]">{children}</p>
-    </div>
-  )
-}
+function ListingCard({ listing }: { listing: ListingSummary }) {
+  const isPackage = isTicketPackage(listing.ticketType)
+  const typeLabel =
+    listing.ticketCategory?.trim() ||
+    LISTING_TICKET_TYPE_LABELS[listing.ticketType ?? "general_admission"]
+  const lowStock = listing.quantity <= 3
 
-function EventCard({ event }: { event: Event }) {
   return (
-    <Link
-      href={`/listings/${encodeURIComponent(String(event.id))}`}
-      className="group block overflow-hidden rounded-lg border bg-white text-left transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2"
-      style={{ borderColor: "#E8E9EB", outlineColor: "#111111" }}
-    >
-      <div
-        className="relative overflow-hidden bg-gray-100"
-        style={{ aspectRatio: "3/2" }}
-      >
-        <img
-          src={event.image}
-          alt={event.title}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-          loading="lazy"
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all duration-150 hover:-translate-y-0.5 hover:border-ink focus-within:ring-2 focus-within:ring-violet focus-within:ring-offset-2">
+      <div className="relative aspect-[16/10] overflow-hidden bg-stage">
+        <EventPosterArt
+          seed={listing.id}
+          title={listing.eventTitle}
+          badge={lowStock ? "Low stock" : typeLabel}
+          dateLabel={listing.quantity <= 20 ? `${listing.quantity} left` : undefined}
+          className="h-full w-full transition-transform duration-300 group-hover:scale-[1.02]"
         />
-        {event.hot ? (
-          <div className="absolute top-3 left-3">
-            <span
-              className="rounded-sm px-2 py-1 text-[10px] font-medium tracking-widest uppercase"
-              style={{ backgroundColor: "#111111", color: "#FAFAF7" }}
-            >
-              High Demand
-            </span>
-          </div>
-        ) : null}
-        {event.ticketsLeft <= 20 ? (
-          <div className="absolute top-3 right-3">
-            <span
-              className="rounded-sm border bg-white px-2 py-1 font-mono-data text-[10px] tracking-wide text-[#111111]"
-              style={{ borderColor: "#E8E9EB" }}
-            >
-              {event.ticketsLeft} left
-            </span>
-          </div>
-        ) : null}
       </div>
-      <div className="p-4">
-        <p className="mb-1 text-[11px] font-medium tracking-wide text-[#292B2F] uppercase">
-          {event.category}
+
+      <div className="flex flex-1 flex-col p-4">
+        <p className="truncate font-mono-data text-[11px] font-medium tracking-wide text-violet uppercase">
+          {typeLabel}
         </p>
-        <h3 className="truncate text-[15px] leading-tight font-semibold text-[#111111]">
-          {event.title}
+        <h3 className="mt-1 line-clamp-2 font-display text-base leading-snug font-bold text-ink">
+          <Link
+            href={`/listings/${encodeURIComponent(listing.id)}`}
+            className="after:absolute after:inset-0 focus:outline-none"
+          >
+            {listing.eventTitle}
+          </Link>
         </h3>
-        <p className="mt-0.5 truncate text-[13px] text-[#292B2F]">
-          {event.subtitle}
+        <p className="mt-0.5 font-mono-data text-xs text-ink-muted">
+          {listing.quantity} {isPackage ? "package" : "ticket"}
+          {listing.quantity === 1 ? "" : "s"} available
         </p>
-        <div
-          className="mt-3 flex items-end justify-between border-t pt-3"
-          style={{ borderColor: "#E8E9EB" }}
-        >
-          <EventMetadata event={event} variant="card" />
-          <div className="text-right">
-            <p className="mb-0.5 text-[10px] text-[#292B2F]">from</p>
-            <span className="font-mono-data text-[15px] font-semibold text-[#111111]">
-              {formatNaira(event.minPrice)}
+
+        <div className="mt-auto flex items-end justify-between gap-3 border-t border-dashed border-border pt-3.5">
+          <EventMetadata
+            event={{
+              date: listing.date || "Date TBA",
+              time: "",
+              venue: listing.venue || "Online marketplace",
+            }}
+            variant="card"
+          />
+          <div className="shrink-0 text-right">
+            <p className="text-[10px] font-medium text-ink-muted uppercase">
+              from
+            </p>
+            <span className="font-mono-data text-base font-bold text-ink">
+              {formatNaira(listing.askingPrice)}
             </span>
           </div>
         </div>
       </div>
-    </Link>
+    </article>
   )
 }

@@ -13,7 +13,8 @@ export type OrderDetailResponse = {
   id: string
   buyerId: string | null
   sellerId: string
-  listingId: string
+  listingId: string | null
+  sourceType?: "marketplace_listing" | "event_ticket"
   eventTitle: string
   eventDate: string
   venue: string
@@ -47,7 +48,7 @@ export type OrderDetailResponse = {
 export type SellerOrderSummary = {
   id: string
   sellerId: string
-  listingId: string
+  listingId: string | null
   listingTitle: string
   quantity: number
   totalAmount: number

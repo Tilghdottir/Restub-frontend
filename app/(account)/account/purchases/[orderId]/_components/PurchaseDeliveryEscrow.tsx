@@ -1,12 +1,29 @@
 "use client"
 
+import { useState } from "react"
+import { Download } from "lucide-react"
+import ApiErrorNotice from "../../../../../../components/ui/ApiErrorNotice"
+import Badge, { type BadgeVariant } from "../../../../../../components/ui/Badge"
+import Button from "../../../../../../components/ui/Button"
+import Dialog from "../../../../../../components/ui/Dialog"
+import Toast from "../../../../../../components/ui/Toast"
 import type {
   EscrowOperationStatus,
   OrderDeliveryResponse,
   OrderDetailResponse,
 } from "../../../../../../lib/orders/models"
-import { getApiErrorMessage } from "../../../../../../lib/rtk-api"
 import ManualTicketDeliverySlots from "./ManualTicketDeliverySlots"
+
+function escrowBadgeVariant(status?: string | null): BadgeVariant {
+  if (!status) return "neutral"
+  const normalized = status.toLowerCase()
+  if (normalized === "released" || normalized === "settled" || normalized === "completed") {
+    return "success"
+  }
+  if (normalized.includes("pending") || normalized === "hold") return "warning"
+  if (normalized.includes("refund") || normalized.includes("fail")) return "danger"
+  return "neutral"
+}
 
 export default function PurchaseDeliveryEscrow({
   order,
@@ -49,16 +66,40 @@ export default function PurchaseDeliveryEscrow({
   onAcceptDelivery: () => void
   onReleaseEscrow: () => void
 }) {
+  const [confirmAction, setConfirmAction] = useState<"accept" | "release" | null>(
+    null,
+  )
+
   return (
-    <section
-      className="mt-6 rounded-lg border bg-white p-6"
-      style={{ borderColor: "#E8E9EB" }}
-    >
-      <h2 className="text-[16px] font-semibold text-[#111111]">
-        Delivery and escrow
-      </h2>
+    <section className="mt-6 rounded-2xl border border-border bg-card p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-lg font-bold text-ink">
+          Delivery and escrow
+        </h2>
+
+        {canCheckEscrow ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant={escrowBadgeVariant(escrow?.escrowStatus)}>
+              Escrow:{" "}
+              {escrow?.escrowStatus.replace(/_/g, " ") ??
+                (checkingEscrow ? "checking…" : "unavailable")}
+            </Badge>
+            {escrow?.releaseStatus ? (
+              <Badge variant={escrowBadgeVariant(escrow.releaseStatus)}>
+                Release: {escrow.releaseStatus.replace(/_/g, " ")}
+              </Badge>
+            ) : null}
+            {escrow?.refundStatus ? (
+              <Badge variant={escrowBadgeVariant(escrow.refundStatus)}>
+                Refund: {escrow.refundStatus.replace(/_/g, " ")}
+              </Badge>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+
       {order.manualDelivery ? (
-        <p className="mt-2 text-[13px] text-[#292B2F]">
+        <p className="mt-3 text-sm text-ink-secondary">
           {order.manualDeliveryAcceptedAt
             ? `Delivery accepted ${new Date(order.manualDeliveryAcceptedAt).toLocaleString()}.`
             : order.manualDeliverySubmittedAt
@@ -68,49 +109,49 @@ export default function PurchaseDeliveryEscrow({
               : "Waiting for the seller to deliver the tickets."}
         </p>
       ) : null}
+
       {isBuyer && !order.manualDelivery && canCheckEscrow ? (
-        <p className="mt-2 text-[13px] text-[#292B2F]">
+        <p className="mt-3 text-sm text-ink-secondary">
           This order uses email delivery. Check the inbox for the address used
           at checkout, including its spam folder, for your ticket.
         </p>
       ) : null}
-      {canCheckEscrow ? (
-        <p className="mt-2 text-[13px] text-[#292B2F]">
-          Escrow status:{" "}
-          {escrow?.escrowStatus.replace(/_/g, " ") ??
-            (checkingEscrow ? "checking…" : "unavailable")}
-          {escrow?.releaseStatus
-            ? ` · Release: ${escrow.releaseStatus.replace(/_/g, " ")}`
-            : ""}
-          {escrow?.refundStatus
-            ? ` · Refund: ${escrow.refundStatus.replace(/_/g, " ")}`
-            : ""}
-        </p>
-      ) : null}
+
       {escrowError ? (
-        <p role="alert" className="mt-2 text-[13px] text-red-800">
-          {getApiErrorMessage(escrowError, "Unable to load escrow status.")}
-        </p>
+        <div className="mt-3">
+          <ApiErrorNotice
+            error={escrowError}
+            fallback="Unable to load escrow status."
+          />
+        </div>
       ) : null}
+
       {deliveryError ? (
-        <p role="alert" className="mt-2 text-[13px] text-red-800">
-          {getApiErrorMessage(
-            deliveryError,
-            "Unable to load delivered ticket files.",
-          )}
-        </p>
+        <div className="mt-3">
+          <ApiErrorNotice
+            error={deliveryError}
+            fallback="Unable to load delivered ticket files."
+          />
+        </div>
       ) : null}
-      {delivery?.tickets.map((ticket) => (
-        <a
-          key={ticket.slotIndex}
-          href={ticket.url}
-          target="_blank"
-          rel="noreferrer"
-          className="mr-3 mt-3 inline-flex text-[13px] underline underline-offset-2 text-[#111111]"
-        >
-          Download ticket {ticket.slotIndex}
-        </a>
-      ))}
+
+      {delivery?.tickets.length ? (
+        <div className="mt-4 flex flex-wrap gap-2.5">
+          {delivery.tickets.map((ticket) => (
+            <a
+              key={ticket.slotIndex}
+              href={ticket.url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border-strong bg-canvas px-3.5 py-2 text-xs font-semibold text-ink hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+            >
+              <Download className="size-3.5 text-violet" aria-hidden="true" />
+              Download ticket {ticket.slotIndex}
+            </a>
+          ))}
+        </div>
+      ) : null}
+
       {isSeller &&
       order.manualDelivery &&
       order.status === "paid" &&
@@ -124,46 +165,89 @@ export default function PurchaseDeliveryEscrow({
           onUpload={onUpload}
         />
       ) : null}
+
       {actionError ? (
-        <p role="alert" className="mt-3 text-[13px] text-red-800">
-          {actionError}
-        </p>
+        <div className="mt-4">
+          <Toast variant="danger" message={actionError} />
+        </div>
       ) : null}
+
       {actionMessage ? (
-        <p role="status" className="mt-3 text-[13px] text-green-800">
-          {actionMessage}
-        </p>
+        <div className="mt-4">
+          <Toast variant="success" message={actionMessage} />
+        </div>
       ) : null}
-      <div className="mt-4 flex flex-wrap gap-3">
+
+      <div className="mt-5 flex flex-wrap gap-3">
         {isBuyer &&
         order.manualDelivery &&
         order.status === "paid" &&
         order.manualDeliverySubmittedAt &&
         !order.manualDeliveryAcceptedAt ? (
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="md"
             disabled={accepting}
-            onClick={onAcceptDelivery}
-            className="rounded-lg px-5 py-3 text-[13px] font-semibold disabled:opacity-60"
-            style={{ backgroundColor: "#111111", color: "#FAFAF7" }}
+            onClick={() => setConfirmAction("accept")}
           >
             {accepting ? "Accepting…" : "Accept ticket delivery"}
-          </button>
+          </Button>
         ) : null}
+
         {isSeller && canCheckEscrow && escrow?.escrowStatus === "hold" ? (
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="md"
             disabled={releasing || escrow.releaseStatus === "pending"}
-            onClick={onReleaseEscrow}
-            className="rounded-lg px-5 py-3 text-[13px] font-semibold disabled:opacity-60"
-            style={{ backgroundColor: "#111111", color: "#FAFAF7" }}
+            onClick={() => setConfirmAction("release")}
           >
             {releasing || escrow.releaseStatus === "pending"
               ? "Release pending…"
               : "Release escrow"}
-          </button>
+          </Button>
         ) : null}
       </div>
+
+      <Dialog
+        open={confirmAction !== null}
+        onClose={() => setConfirmAction(null)}
+        title={
+          confirmAction === "accept"
+            ? "Accept ticket delivery?"
+            : "Release order escrow?"
+        }
+        description={
+          confirmAction === "accept"
+            ? "Confirm that you have downloaded and verified every ticket file. Accepting delivery marks the order fulfilled and allows escrow funds to settle to the seller."
+            : "This requests escrow release to your connected payout account. Funds cannot be reversed once settled."
+        }
+        maxWidthClass="max-w-md"
+      >
+        <div className="flex justify-end gap-3">
+          <Button
+            variant="secondary"
+            size="md"
+            autoFocus
+            onClick={() => setConfirmAction(null)}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            size="md"
+            onClick={() => {
+              const action = confirmAction
+              setConfirmAction(null)
+              if (action === "accept") onAcceptDelivery()
+              else if (action === "release") onReleaseEscrow()
+            }}
+          >
+            {confirmAction === "accept"
+              ? "Yes, accept delivery"
+              : "Yes, release escrow"}
+          </Button>
+        </div>
+      </Dialog>
     </section>
   )
 }

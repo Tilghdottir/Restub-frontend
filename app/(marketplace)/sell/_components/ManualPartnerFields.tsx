@@ -1,3 +1,4 @@
+import Input from "../../../../components/ui/Input"
 import type { CatalogPartner } from "../../../../lib/events/models"
 import PartnerMatchSuggestions from "./PartnerMatchSuggestions"
 
@@ -33,45 +34,26 @@ export default function ManualPartnerFields({
   onConfirmNew: () => void
 }) {
   return (
-    <div className="mt-3 grid gap-3">
-      <label className="text-[12px] font-medium" htmlFor="manual-partner-name">
-        Partner name
-      </label>
-      <input
+    <div className="mt-4 space-y-4 rounded-xl border border-border bg-canvas p-4">
+      <Input
         id="manual-partner-name"
+        label="Partner name"
         required
         disabled={disabled}
         value={name}
         onChange={(event) => onNameChange(event.target.value)}
         placeholder="Enter partner name"
-        className="w-full border rounded-lg px-4 py-2.5 text-[14px] focus:outline-none focus:ring-1"
-        style={{
-          backgroundColor: "#FAFAF7",
-          borderColor: "#E8E9EB",
-          color: "#111111",
-        }}
       />
-      <label className="text-[12px] font-medium" htmlFor="manual-partner-url">
-        Partner website (optional)
-      </label>
-      <input
+      <Input
         id="manual-partner-url"
+        label="Partner website (optional)"
         type="url"
         disabled={disabled}
         value={website}
         onChange={(event) => onWebsiteChange(event.target.value)}
         placeholder="https://example.com"
-        className="w-full border rounded-lg px-4 py-2.5 text-[14px] focus:outline-none focus:ring-1"
-        style={{
-          backgroundColor: "#FAFAF7",
-          borderColor: "#E8E9EB",
-          color: "#111111",
-        }}
+        hint="We’ll check existing partners to help you select the canonical record and avoid duplicate names."
       />
-      <p className="text-[11px]" style={{ color: "#62656A" }}>
-        We’ll check existing partners to help you select the canonical record
-        and avoid duplicate names.
-      </p>
       <PartnerMatchSuggestions
         searchTerm={searchTerm}
         searchedTerm={searchedTerm}

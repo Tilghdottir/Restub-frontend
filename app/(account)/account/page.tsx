@@ -2,25 +2,22 @@
 
 import Link from "next/link"
 import { useMemo, useState } from "react"
-import AccountPageShell from "../../../components/account/AccountPageShell"
+import { ArrowRight } from "lucide-react"
+import BuyerPageShell from "../../../components/account/BuyerPageShell"
 import ApiErrorNotice from "../../../components/ui/ApiErrorNotice"
+import { buttonStyles } from "../../../components/ui/Button"
 import AccountSummaryCard from "./_components/AccountSummaryCard"
 import AccountActionRequired from "./_components/AccountActionRequired"
 import DashboardActivitySection from "./_components/DashboardActivitySection"
-import DashboardMoneyDetails from "./_components/DashboardMoneyDetails"
-import DashboardPayoutSummary from "./_components/DashboardPayoutSummary"
 import DashboardTicketSection from "./_components/DashboardTicketSection"
 import NextEventSummary from "./_components/NextEventSummary"
 import {
   useGetDashboardTicketsQuery,
   useGetNotificationsQuery,
-  useGetPaymentsQuery,
 } from "../../../lib/account-data/rtk"
 import type { DashboardTicketSummary } from "../../../lib/account-data/types"
-import { useGetPayoutAccountsQuery } from "../../../lib/payouts/rtk"
-import { useGetSellerEarningsQuery } from "../../../lib/payments/rtk"
 
-type TicketFilter = "All" | "Upcoming" | "Listed" | "Transferred" | "Past"
+type TicketFilter = "All" | "Upcoming" | "Transferred" | "Past"
 
 function isUpcoming(ticket: DashboardTicketSummary, now: number): boolean {
   const date = ticket.eventDate ? new Date(ticket.eventDate).getTime() : NaN
@@ -35,13 +32,7 @@ function filterTickets(
   return tickets.filter((ticket) => {
     switch (filter) {
       case "Upcoming":
-        return (
-          ticket.relationship === "buyer" &&
-          ticket.status === "valid" &&
-          isUpcoming(ticket, now)
-        )
-      case "Listed":
-        return ticket.status === "listed"
+        return ticket.status === "valid" && isUpcoming(ticket, now)
       case "Transferred":
         return ticket.status === "transferred"
       case "Past":
@@ -82,28 +73,15 @@ export default function AccountPage() {
     error: notificationsError,
     isLoading: notificationsLoading,
   } = useGetNotificationsQuery()
-  const hasSellingActivity = tickets.some(
-    (ticket) => ticket.relationship === "seller",
+
+  const buyerTickets = useMemo(
+    () => tickets.filter((ticket) => ticket.relationship === "buyer"),
+    [tickets],
   )
-  const sellerOrders = tickets.filter(
-    (ticket) => ticket.relationship === "seller" && ticket.orderId !== null,
-  )
-  const {
-    data: earnings,
-    error: earningsError,
-    isLoading: earningsLoading,
-  } = useGetSellerEarningsQuery(undefined, { skip: !hasSellingActivity })
-  const { data: payoutAccounts = [], error: payoutsError } =
-    useGetPayoutAccountsQuery(undefined, { skip: !hasSellingActivity })
-  const {
-    data: payments,
-    error: paymentsError,
-    isLoading: paymentsLoading,
-  } = useGetPaymentsQuery(undefined, { skip: !hasSellingActivity })
 
   const sortedTickets = useMemo(
     () =>
-      [...tickets].sort((left, right) => {
+      [...buyerTickets].sort((left, right) => {
         const leftDate = left.eventDate
           ? new Date(left.eventDate).getTime()
           : Number.MAX_SAFE_INTEGER
@@ -112,28 +90,25 @@ export default function AccountPage() {
           : Number.MAX_SAFE_INTEGER
         return leftDate - rightDate || left.id.localeCompare(right.id)
       }),
-    [tickets],
+    [buyerTickets],
   )
+
   const nextEvent = sortedTickets.find(
     (ticket) =>
-      ticket.relationship === "buyer" &&
       ticket.status === "valid" &&
       !ticket.eventCancelled &&
       isUpcoming(ticket, Date.now()),
   )
-  const ticketsOwned = tickets
+
+  const ticketsOwned = buyerTickets
     .filter((ticket) => ticket.status === "valid" || ticket.status === "listed")
     .reduce((count, ticket) => count + ticket.quantity, 0)
-  const activeListings = tickets
-    .filter(
-      (ticket) =>
-        ticket.relationship === "seller" && ticket.status === "listed",
-    )
-    .reduce((count, ticket) => count + ticket.quantity, 0)
+
   const visibleTickets = filterTickets(sortedTickets, activeFilter)
+
   const urgentItems = [
     ...new Map(
-      tickets
+      buyerTickets
         .filter((ticket) => ticket.attention)
         .map((ticket) => [
           `${ticket.attention}|${ticket.orderId ?? ticket.listingId ?? ticket.id}`,
@@ -141,30 +116,19 @@ export default function AccountPage() {
         ]),
     ).values(),
   ]
-  const payoutStatus =
-    earnings?.payoutAccountStatus ?? payoutAccounts[0]?.status ?? null
-  const payoutBlocked =
-    payoutStatus === "failed" || payoutStatus === "suspended"
-  const relevantEarnings = earnings?.currencies ?? []
+
   return (
-    <AccountPageShell
-      eyebrow="Your tickets and money"
+    <BuyerPageShell
+      eyebrow="Your purchases and tickets"
       title="My account"
       headerAction={
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href="/account/my-listings"
-            className="rounded-lg border border-[#E8E9EB] bg-white px-4 py-2.5 text-[12px] font-semibold text-[#111111]"
-          >
-            Seller workspace
-          </Link>
-          <Link
-            href="/sell"
-            className="rounded-lg bg-[#111111] px-4 py-2.5 text-[12px] font-semibold text-[#FAFAF7]"
-          >
-            List tickets
-          </Link>
-        </div>
+        <Link
+          href="/account/my-listings"
+          className={buttonStyles({ variant: "primary", size: "sm" })}
+        >
+          Switch to seller workspace
+          <ArrowRight className="size-3.5" aria-hidden="true" />
+        </Link>
       }
     >
       {ticketsError ? (
@@ -174,52 +138,24 @@ export default function AccountPage() {
         />
       ) : null}
 
-      <AccountActionRequired
-        items={urgentItems}
-        payoutBlocked={payoutBlocked}
-      />
+      <AccountActionRequired items={urgentItems} />
 
       <section
         aria-label="Account summary"
-        className="-mx-6 mb-7 flex snap-x gap-3 overflow-x-auto px-6 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4"
+        className="-mx-4 mb-8 flex snap-x gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3"
       >
         <NextEventSummary event={nextEvent} relativeDate={nextEventLabel} />
         <AccountSummaryCard
           label="Tickets owned"
           value={ticketsLoading ? "…" : String(ticketsOwned)}
-          detail="Tickets and listings in your account"
+          detail="Active tickets from your purchases"
         />
-        {!hasSellingActivity ? (
-          <AccountSummaryCard
-            label="Recent updates"
-            value={notificationsLoading ? "…" : String(notifications.length)}
-            detail="Purchases, sales, and account activity"
-            href="#activity-heading"
-          />
-        ) : null}
-        {hasSellingActivity ? (
-          <>
-            <AccountSummaryCard
-              label="Active listings"
-              value={ticketsLoading ? "…" : String(activeListings)}
-              detail="Tickets currently listed"
-              href="/account/my-listings"
-            />
-            <AccountSummaryCard
-              label="Sales"
-              value={ticketsLoading ? "…" : String(sellerOrders.length)}
-              detail="Orders and delivery status"
-              href="/account/my-listings"
-            />
-            <DashboardPayoutSummary
-              currencies={relevantEarnings}
-              payoutStatus={payoutStatus}
-              isLoading={earningsLoading}
-              earningsError={earningsError}
-              payoutsError={payoutsError}
-            />
-          </>
-        ) : null}
+        <AccountSummaryCard
+          label="Recent updates"
+          value={notificationsLoading ? "…" : String(notifications.length)}
+          detail="Purchases and account activity"
+          href="#activity-heading"
+        />
       </section>
 
       <DashboardTicketSection
@@ -235,17 +171,6 @@ export default function AccountPage() {
         isLoading={notificationsLoading}
         error={notificationsError}
       />
-
-      {hasSellingActivity ? (
-        <DashboardMoneyDetails
-          currencies={relevantEarnings}
-          earningsLoading={earningsLoading}
-          earningsError={earningsError}
-          paymentsError={paymentsError}
-          paymentsLoading={paymentsLoading}
-          payments={payments}
-        />
-      ) : null}
-    </AccountPageShell>
+    </BuyerPageShell>
   )
 }

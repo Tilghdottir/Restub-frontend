@@ -6,8 +6,7 @@ export type TicketStatus = "issued" | "redeemed" | "cancelled" | "expired"
 
 export type DisputeStatus = "Open" | "In Review" | "Resolved"
 
-export type CheckoutRequest = {
-  listingId: string
+export type CheckoutContact = {
   quantity: number
   email: string
   firstName: string
@@ -20,12 +19,26 @@ export type CheckoutRequest = {
   date_of_birth?: string
 }
 
+export type ResaleCheckoutRequest = CheckoutContact & {
+  listingId: string
+  eventTicketTypeId?: never
+}
+
+export type PrimaryCheckoutRequest = CheckoutContact & {
+  eventTicketTypeId: string
+  listingId?: never
+}
+
+export type CheckoutRequest = ResaleCheckoutRequest | PrimaryCheckoutRequest
+
 export type OrderApiRecord = {
   id: string
   buyerId: string | null
   buyerEmail: string | null
   sellerId: string
-  listingId: string
+  listingId: string | null
+  eventTicketTypeId?: string | null
+  sourceType?: "marketplace_listing" | "event_ticket"
   quantity: number
   manualDelivery: boolean
   manualDeliverySubmittedAt: string | null

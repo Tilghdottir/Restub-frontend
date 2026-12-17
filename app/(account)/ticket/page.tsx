@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation"
 
 export default function TicketPage() {
-  redirect("/account")
+  redirect("/account/tickets")
 }

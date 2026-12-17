@@ -1,3 +1,5 @@
+import Badge from "../../../../../../components/ui/Badge"
+import Button from "../../../../../../components/ui/Button"
 import type { OrderDetailResponse } from "../../../../../../lib/orders/models"
 
 export default function ManualTicketDeliverySlots({
@@ -16,15 +18,15 @@ export default function ManualTicketDeliverySlots({
   onUpload: (slot: number) => void
 }) {
   return (
-    <div className="mt-5 border-t border-[#E8E9EB] pt-4">
-      <h3 className="text-[14px] font-semibold text-[#111111]">
+    <div className="mt-5 border-t border-border pt-5">
+      <h3 className="font-display text-sm font-bold text-ink">
         Deliver tickets
       </h3>
-      <p className="mt-1 text-[12px] text-[#292B2F]">
-        Upload a PDF, JPEG, or PNG for each ticket. Files must be 5 MB or
-        smaller. The buyer can access them after every ticket is delivered.
+      <p className="mt-1 text-xs text-ink-secondary">
+        Upload a PDF, JPEG, or PNG for each ticket (up to 5 MB each). The buyer
+        can download them once every ticket is delivered.
       </p>
-      <div className="mt-3 space-y-3">
+      <div className="mt-4 space-y-3">
         {Array.from({ length: quantity }, (_, index) => index + 1).map(
           (slot) => {
             const delivered = ticketDeliveries.some(
@@ -33,15 +35,18 @@ export default function ManualTicketDeliverySlots({
             return (
               <div
                 key={slot}
-                className="flex flex-col gap-3 rounded-lg border border-[#E8E9EB] p-3 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 rounded-xl border border-border bg-canvas p-4 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div>
-                  <p className="text-[12px] font-medium text-[#111111]">
-                    Ticket {slot}
-                  </p>
-                  {delivered ? (
-                    <p className="mt-1 text-[11px] text-[#292B2F]">Delivered</p>
-                  ) : (
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <p className="font-display text-sm font-bold text-ink">
+                      Ticket {slot}
+                    </p>
+                    {delivered ? (
+                      <Badge variant="success">Delivered</Badge>
+                    ) : null}
+                  </div>
+                  {!delivered ? (
                     <input
                       type="file"
                       accept="application/pdf,image/jpeg,image/png"
@@ -49,19 +54,19 @@ export default function ManualTicketDeliverySlots({
                       onChange={(event) =>
                         onFileChange(slot, event.currentTarget.files?.[0])
                       }
-                      className="mt-1 block max-w-full text-[11px] text-[#292B2F]"
+                      className="mt-2 block max-w-full text-xs text-ink-secondary file:mr-3 file:rounded-lg file:border file:border-border-strong file:bg-card file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-ink"
                     />
-                  )}
+                  ) : null}
                 </div>
                 {!delivered ? (
-                  <button
-                    type="button"
+                  <Button
+                    variant="primary"
+                    size="sm"
                     disabled={!files[slot] || uploadingSlot !== null}
                     onClick={() => onUpload(slot)}
-                    className="shrink-0 rounded-lg bg-[#111111] px-4 py-2.5 text-[12px] font-semibold text-[#FAFAF7] disabled:opacity-50"
                   >
                     {uploadingSlot === slot ? "Uploading…" : "Upload ticket"}
-                  </button>
+                  </Button>
                 ) : null}
               </div>
             )

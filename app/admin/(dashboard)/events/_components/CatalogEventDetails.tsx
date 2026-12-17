@@ -1,6 +1,10 @@
 "use client"
 
+import { CalendarCog, ExternalLink } from "lucide-react"
 import AdminDetail from "../../../../../components/admin/AdminDetail"
+import Badge from "../../../../../components/ui/Badge"
+import { buttonStyles } from "../../../../../components/ui/Button"
+import EmptyState from "../../../../../components/ui/EmptyState"
 import type { CatalogEvent } from "../../../../../lib/events/models"
 
 export default function CatalogEventDetails({
@@ -20,41 +24,49 @@ export default function CatalogEventDetails({
 }) {
   if (!selected) {
     return (
-      <section className="rounded-lg border border-[#E8E9EB] bg-white p-6 text-[13px] text-[#292B2F]">
-        {isLoading
-          ? "Loading event details…"
-          : "Select an event to view details."}
-      </section>
+      <EmptyState
+        icon={CalendarCog}
+        title={isLoading ? "Loading event details…" : "No event selected"}
+        description={
+          isLoading
+            ? "Fetching event catalog metadata."
+            : "Select an event from the list to view partner metadata and duplicate matches."
+        }
+      />
     )
   }
 
   const sourceUrl = safeExternalUrl(selected.url)
 
   return (
-    <section className="overflow-hidden rounded-lg border border-[#E8E9EB] bg-white">
-      <div className="border-b border-[#E8E9EB] p-5">
+    <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+      <div className="border-b border-border p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="font-mono-data text-[11px] text-[#292B2F]">
+          <div className="min-w-0">
+            <p className="font-mono-data text-xs text-ink-muted">
               {selected.id}
             </p>
-            <h2 className="mt-1 text-xl font-bold text-[#111111]">
+            <h2 className="mt-1 font-display text-xl font-bold text-ink">
               {selected.name}
             </h2>
-            <p className="mt-1 text-[13px] text-[#292B2F]">
+            <p className="mt-1 text-sm text-ink-secondary">
               {selected.venue ?? "Venue not provided"} ·{" "}
               {formatDate(getEventDate(selected))}
             </p>
           </div>
-          <span className="rounded-full bg-[#E8E9EB] px-2.5 py-1 text-[11px] font-medium text-[#111111]">
+          <Badge variant={selected.resaleEnabled ? "success" : "neutral"}>
             {selected.resaleEnabled ? "Resale enabled" : "Resale disabled"}
-          </span>
+          </Badge>
         </div>
       </div>
 
-      <div className="grid gap-x-8 gap-y-5 p-5 sm:grid-cols-2">
+      <dl className="grid gap-x-8 gap-y-5 p-5 sm:grid-cols-2 sm:p-6">
         <AdminDetail label="Ticketing partner" value={selected.partnerSlug} />
-        <AdminDetail label="Source event ID" value={selected.externalEventId} />
+        <AdminDetail
+          label="Source event ID"
+          value={selected.externalEventId}
+          mono
+        />
         <AdminDetail
           label="Address"
           value={selected.address ?? "Not provided"}
@@ -65,65 +77,66 @@ export default function CatalogEventDetails({
             selected.priceRange ??
             (selected.currency ? selected.currency : "Not provided")
           }
+          mono
         />
         <AdminDetail
           label="Last partner sync"
           value={formatDate(selected.lastScrapedAt)}
         />
         <div>
-          <p className="text-[11px] font-medium uppercase tracking-wide text-[#292B2F]">
+          <dt className="font-mono-data text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
             Source
-          </p>
-          {sourceUrl ? (
-            <a
-              href={sourceUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-1 inline-block break-all text-[13px] text-[#111111] underline"
-            >
-              Open partner event
-            </a>
-          ) : (
-            <p className="mt-1 text-[13px] text-[#111111]">
-              No secure source link
-            </p>
-          )}
+          </dt>
+          <dd className="mt-1.5">
+            {sourceUrl ? (
+              <a
+                href={sourceUrl}
+                target="_blank"
+                rel="noreferrer"
+                className={buttonStyles({ variant: "secondary", size: "sm" })}
+              >
+                <span>Open partner event</span>
+                <ExternalLink className="size-3.5" aria-hidden="true" />
+              </a>
+            ) : (
+              <span className="text-sm text-ink-secondary">
+                No secure source link
+              </span>
+            )}
+          </dd>
         </div>
-      </div>
+      </dl>
 
-      <div className="border-t border-[#E8E9EB] p-5">
-        <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[#111111]">
+      <div className="border-t border-border p-5 sm:p-6">
+        <h3 className="font-mono-data text-xs font-semibold tracking-wider text-ink uppercase">
           Ticket categories
         </h3>
         {selected.tickets.length > 0 ? (
           <ul className="mt-3 flex flex-wrap gap-2">
             {selected.tickets.map((ticket, index) => (
-              <li
-                key={`${ticket.name}-${index}`}
-                className="rounded-full border border-[#E8E9EB] px-3 py-1.5 text-[12px] text-[#111111]"
-              >
-                {ticket.name}
+              <li key={`${ticket.name}-${index}`}>
+                <Badge variant="neutral">{ticket.name}</Badge>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-[13px] text-[#292B2F]">
+          <p className="mt-2 text-sm text-ink-secondary">
             No ticket categories provided by the partner.
           </p>
         )}
         {selected.description ? (
-          <p className="mt-4 whitespace-pre-wrap text-[13px] leading-6 text-[#292B2F]">
+          <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-ink-secondary">
             {selected.description}
           </p>
         ) : null}
       </div>
 
       {duplicates.length > 0 ? (
-        <div className="border-t border-[#E8E9EB] p-5">
-          <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[#111111]">
+        <div className="border-t border-border bg-warning-soft/30 p-5 sm:p-6">
+          <h3 className="font-mono-data text-xs font-semibold tracking-wider text-ink uppercase">
             Potential duplicate matches
           </h3>
-          <p className="mt-1 text-[11px] text-[#292B2F]">
+          <p className="mt-1 text-xs text-ink-secondary">
             Heuristic only: same venue, within 24 hours, and similar title.
             Verify before taking action.
           </p>
@@ -131,10 +144,13 @@ export default function CatalogEventDetails({
             {duplicates.map((event) => (
               <li
                 key={event.id}
-                className="rounded-lg border border-[#E8E9EB] px-3 py-2 text-[12px] text-[#111111]"
+                className="rounded-xl border border-warning-border bg-card px-3.5 py-2.5 text-xs text-ink"
               >
-                {event.name} · {event.partnerSlug} ·{" "}
-                {formatDate(getEventDate(event))}
+                <span className="font-semibold">{event.name}</span> ·{" "}
+                <span className="font-mono-data uppercase text-ink-secondary">
+                  {event.partnerSlug}
+                </span>{" "}
+                · {formatDate(getEventDate(event))}
               </li>
             ))}
           </ul>

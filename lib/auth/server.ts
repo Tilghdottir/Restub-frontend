@@ -49,7 +49,9 @@ function isSafeReturnPath(value: string | null): value is string {
     return (
       url.origin === "https://restub.invalid" &&
       url.pathname !== "/login" &&
+      url.pathname !== "/auth/login" &&
       url.pathname !== "/admin/login" &&
+      url.pathname !== "/organizer/login" &&
       url.pathname !== "/register"
     )
   } catch {

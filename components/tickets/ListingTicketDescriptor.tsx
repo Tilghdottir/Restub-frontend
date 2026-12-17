@@ -8,7 +8,7 @@ export default function ListingTicketDescriptor({
   category,
   ticketType,
   includedAdmissions,
-  className = "text-[12px] text-[#292B2F]",
+  className = "text-xs text-ink-secondary",
 }: {
   category?: string
   ticketType?: ListingTicketType
@@ -17,13 +17,13 @@ export default function ListingTicketDescriptor({
 }) {
   const resolvedType = ticketType ?? "general_admission"
   const isPackage = isTicketPackage(resolvedType)
+  const parts = [
+    category?.trim(),
+    LISTING_TICKET_TYPE_LABELS[resolvedType],
+    isPackage && includedAdmissions
+      ? `${includedAdmissions} admissions per package`
+      : "",
+  ].filter(Boolean)
 
-  return (
-    <p className={className}>
-      {category ?? ""} · {LISTING_TICKET_TYPE_LABELS[resolvedType]}
-      {isPackage && includedAdmissions
-        ? ` · ${includedAdmissions} admissions per package`
-        : ""}
-    </p>
-  )
+  return <p className={className}>{parts.join(" · ")}</p>
 }

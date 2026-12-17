@@ -1,5 +1,6 @@
 "use client"
 
+import Badge from "../../../../../components/ui/Badge"
 import type { CatalogEvent } from "../../../../../lib/events/models"
 
 export default function CatalogEventList({
@@ -29,11 +30,11 @@ export default function CatalogEventList({
   ) => boolean
 }) {
   return (
-    <section className="overflow-hidden rounded-lg border border-[#E8E9EB] bg-white">
-      <div className="border-b border-[#E8E9EB] p-4">
+    <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+      <div className="border-b border-border p-4">
         <label
           htmlFor="catalog-search"
-          className="text-[12px] font-semibold uppercase tracking-wide text-[#111111]"
+          className="font-mono-data text-xs font-semibold tracking-wider text-ink uppercase"
         >
           Search catalog
         </label>
@@ -43,25 +44,25 @@ export default function CatalogEventList({
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder="Event, venue, or partner"
-          className="mt-2 block w-full rounded-lg border border-[#E8E9EB] bg-white px-3 py-2.5 text-[13px] text-[#111111]"
+          className="mt-2 min-h-10 w-full rounded-xl border border-border-strong bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus-visible:outline-2 focus-visible:outline-violet"
         />
-        <p className="mt-2 font-mono-data text-[11px] text-[#292B2F]">
+        <p className="mt-2 font-mono-data text-[11px] text-ink-muted">
           {filteredEvents.length} events
         </p>
       </div>
 
       {isLoading ? (
-        <p className="px-4 py-5 text-[13px] text-[#292B2F]">
+        <p className="px-4 py-6 text-sm text-ink-secondary">
           Loading live events…
         </p>
       ) : filteredEvents.length === 0 ? (
-        <p className="px-4 py-5 text-[13px] text-[#292B2F]">
+        <p className="px-4 py-6 text-sm text-ink-secondary">
           {events.length === 0
             ? "The backend returned no catalog events."
             : "No events match this search."}
         </p>
       ) : (
-        <ul className="max-h-[720px] divide-y divide-[#E8E9EB] overflow-y-auto">
+        <ul className="divide-y divide-border xl:max-h-[720px] xl:overflow-y-auto">
           {filteredEvents.map((event) => {
             const isSelected = selectedId === event.id
             const isDuplicate = events.some((candidate) =>
@@ -73,28 +74,29 @@ export default function CatalogEventList({
                   type="button"
                   onClick={() => onSelect(event.id)}
                   aria-pressed={isSelected}
-                  className="w-full px-4 py-4 text-left transition-colors hover:bg-[#FAFAF7]"
-                  style={{
-                    backgroundColor: isSelected ? "#FAFAF7" : "#FFFFFF",
-                  }}
+                  className={`w-full border-l-4 px-4 py-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-violet ${
+                    isSelected
+                      ? "border-l-violet bg-violet-soft/60"
+                      : "border-l-transparent bg-card hover:bg-subtle"
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-[14px] font-semibold text-[#111111]">
+                      <p className="font-display text-sm font-bold text-ink">
                         {event.name}
                       </p>
-                      <p className="mt-1 text-[12px] text-[#292B2F]">
+                      <p className="mt-1 text-xs text-ink-secondary">
                         {event.venue ?? "Venue not provided"} ·{" "}
                         {formatDate(getEventDate(event))}
                       </p>
-                      <p className="mt-1 text-[11px] uppercase tracking-wide text-[#292B2F]">
+                      <p className="mt-1 font-mono-data text-[11px] text-ink-muted uppercase">
                         {event.partnerSlug}
                       </p>
                     </div>
                     {isDuplicate ? (
-                      <span className="shrink-0 rounded-full border border-[#111111] px-2 py-1 text-[10px] font-semibold uppercase text-[#111111]">
+                      <Badge variant="warning" className="shrink-0 uppercase">
                         Possible duplicate
-                      </span>
+                      </Badge>
                     ) : null}
                   </div>
                 </button>

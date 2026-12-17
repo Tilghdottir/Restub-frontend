@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation"
 
 export default function SellerPage() {
-  redirect("/account")
+  redirect("/account/my-listings")
 }

@@ -1,6 +1,8 @@
 import Link from "next/link"
 import ApiErrorNotice from "../../../../components/ui/ApiErrorNotice"
-import { ResourceCard } from "../../../../components/account/AccountPageShell"
+import Badge from "../../../../components/ui/Badge"
+import ResourceCard from "../../../../components/ui/ResourceCard"
+import { Skeleton } from "../../../../components/ui/Skeleton"
 import { formatMinorCurrencyAmount } from "../../../../lib/money"
 import type { SellerEarnings } from "../../../../lib/payments/models"
 
@@ -26,49 +28,72 @@ export default function DashboardPayoutSummary({
 
   return (
     <ResourceCard>
-      <p className="text-[11px] uppercase tracking-wide text-[#292B2F]">
-        Payouts
-      </p>
-      {isLoading ? (
-        <p className="mt-2 text-[15px] font-semibold text-[#111111]">
-          Loading…
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-mono-data text-[11px] font-semibold tracking-wider text-violet uppercase">
+          Payouts
         </p>
+        {payoutStatus ? (
+          <Badge
+            variant={
+              payoutStatus === "verified"
+                ? "success"
+                : payoutStatus === "failed" || payoutStatus === "suspended"
+                  ? "danger"
+                  : "warning"
+            }
+          >
+            {payoutStatus}
+          </Badge>
+        ) : null}
+      </div>
+
+      {isLoading ? (
+        <div className="mt-3 space-y-2">
+          <Skeleton className="h-6 w-36" />
+          <Skeleton className="h-4 w-48" />
+        </div>
       ) : hasEarnings ? (
         currencies.map((summary) => (
-          <div key={summary.currency} className="mt-2">
-            <p className="font-mono-data text-[15px] font-semibold text-[#111111]">
+          <div key={summary.currency} className="mt-3">
+            <p className="font-mono-data text-xl font-bold text-ink">
               {formatMinorCurrencyAmount(
                 summary.pendingAmountMinor,
                 summary.currency,
               )}{" "}
-              pending
+              <span className="text-xs font-medium text-ink-secondary">
+                pending
+              </span>
             </p>
-            <p className="mt-1 text-[11px] text-[#292B2F]">
+            <p className="mt-1 font-mono-data text-xs text-ink-muted">
               {formatMinorCurrencyAmount(
                 summary.heldAmountMinor,
                 summary.currency,
               )}{" "}
-              held · {summary.currency}, last 30 days
+              held in escrow · {summary.currency}, last 30 days
             </p>
           </div>
         ))
       ) : (
-        <p className="mt-2 text-[13px] text-[#292B2F]">
+        <p className="mt-3 text-sm text-ink-secondary">
           {payoutStatus
-            ? `Payout account ${payoutStatus}.`
-            : "No payout activity in the last 30 days."}
+            ? `Your payout account is currently ${payoutStatus}.`
+            : "No payout activity recorded in the last 30 days."}
         </p>
       )}
+
       {earningsError || payoutsError ? (
-        <ApiErrorNotice
-          error={earningsError ?? payoutsError}
-          fallback="Payout information is unavailable."
-        />
+        <div className="mt-3">
+          <ApiErrorNotice
+            error={earningsError ?? payoutsError}
+            fallback="Payout information is unavailable."
+          />
+        </div>
       ) : null}
+
       {payoutStatus !== "verified" ? (
         <Link
           href="/payout-account"
-          className="mt-3 inline-block text-[12px] font-semibold underline underline-offset-2"
+          className="mt-4 inline-block text-xs font-semibold text-ink underline decoration-violet underline-offset-4 hover:text-violet"
         >
           Set up payouts
         </Link>

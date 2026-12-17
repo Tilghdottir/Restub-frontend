@@ -3,9 +3,9 @@ import Header from "../../../components/ui/Header"
 import MarketplaceFooter from "../_components/MarketplaceFooter"
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | resale.co",
+  title: "Privacy Policy | ReStub",
   description:
-    "Learn how resale.co collects, uses, and shares personal information.",
+    "Learn how ReStub collects, uses, and shares personal information.",
 }
 
 const sections = [
@@ -59,40 +59,36 @@ const sections = [
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="min-h-screen" style={{ backgroundColor: "#FAFAF7" }}>
+    <div className="min-h-screen bg-canvas">
       <Header />
-      <main className="mx-auto max-w-4xl px-6 py-12 md:py-16">
-        <article
-          className="rounded-lg border bg-white p-6 md:p-10"
-          style={{ borderColor: "#E8E9EB" }}
-        >
-          <p className="mb-3 text-xs font-medium uppercase tracking-wide text-[#292B2F]">
-            resale.co
+      <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6 md:py-16">
+        <article className="rounded-2xl border border-border bg-card p-6 md:p-10">
+          <p className="mb-3 font-mono-data text-xs font-semibold tracking-wider text-violet uppercase">
+            ReStub
           </p>
-          <h1 className="text-3xl font-semibold tracking-tight text-[#111111]">
+          <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
             Privacy Policy
           </h1>
-          <p className="mt-3 text-sm text-[#292B2F]">
+          <p className="mt-3 text-sm text-ink-muted">
             Last updated: November 9, 2026
           </p>
-          <p className="mt-6 text-sm leading-7 text-[#292B2F]">
-            This policy explains how Resale Co. (&quot;resale.co,&quot;
-            &quot;we,&quot; &quot;us,&quot; or &quot;our&quot;) handles
-            information when you visit or use our ticket marketplace and related
-            services.
+          <p className="mt-6 text-sm leading-7 text-ink-secondary">
+            This policy explains how ReStub (&quot;ReStub,&quot; &quot;we,&quot;
+            &quot;us,&quot; or &quot;our&quot;) handles information when you
+            visit or use our ticket marketplace and related services.
           </p>
 
           <div className="mt-8 space-y-8">
             {sections.map((section) => (
               <section key={section.title}>
-                <h2 className="text-lg font-semibold text-[#111111]">
+                <h2 className="font-display text-lg font-semibold text-ink">
                   {section.title}
                 </h2>
                 <div className="mt-2 space-y-3">
                   {section.paragraphs.map((paragraph) => (
                     <p
                       key={paragraph}
-                      className="text-sm leading-7 text-[#292B2F]"
+                      className="text-sm leading-7 text-ink-secondary"
                     >
                       {paragraph}
                     </p>
@@ -102,14 +98,11 @@ export default function PrivacyPolicyPage() {
             ))}
           </div>
 
-          <p
-            className="mt-8 border-t pt-6 text-sm leading-7 text-[#292B2F]"
-            style={{ borderColor: "#E8E9EB" }}
-          >
+          <p className="mt-8 border-t border-border pt-6 text-sm leading-7 text-ink-secondary">
             Questions or privacy requests? Email{" "}
             <a
               href="mailto:tilghmantechnologiessupport@gmail.com"
-              className="font-medium text-[#111111] underline underline-offset-2"
+              className="font-semibold text-ink underline decoration-violet underline-offset-2"
             >
               tilghmantechnologiessupport@gmail.com
             </a>

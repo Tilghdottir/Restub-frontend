@@ -1,9 +1,36 @@
 "use client"
 
-import AccountSidebar from "../../../../components/account/AccountSidebar"
+import { RefreshCw } from "lucide-react"
 import ApiErrorNotice from "../../../../components/ui/ApiErrorNotice"
+import Badge from "../../../../components/ui/Badge"
+import Button from "../../../../components/ui/Button"
 import { ProtectedRoute } from "../../../../components/ui/ProtectedRoute"
 import { useGetKycCasesQuery } from "../../../../lib/kyc/rtk"
+
+function formatSubmittedDate(value: string): string {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return new Intl.DateTimeFormat("en-NG", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date)
+}
+
+function kycStatusVariant(
+  status: string,
+): "success" | "warning" | "danger" | "neutral" {
+  const normalized = status.toLowerCase()
+  if (normalized.includes("approv") || normalized.includes("verif")) {
+    return "success"
+  }
+  if (normalized.includes("pending") || normalized.includes("review")) {
+    return "warning"
+  }
+  if (normalized.includes("reject") || normalized.includes("fail")) {
+    return "danger"
+  }
+  return "neutral"
+}
 
 export default function AdminKycPage() {
   return (
@@ -23,93 +50,83 @@ function AdminKycContent() {
   } = useGetKycCasesQuery()
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: "#FAFAF7" }}>
-      <AccountSidebar />
-
-      <main className="lg:ml-64 max-w-6xl mx-auto px-6 py-8">
-        <ApiErrorNotice error={error} fallback="Unable to load KYC reviews." />
-        <div className="mb-6">
-          <p
-            className="text-[11px] font-medium tracking-widest uppercase mb-2"
-            style={{ color: "#292B2F" }}
-          >
-            Admin
+    <main className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="font-mono-data text-xs font-semibold tracking-wider text-violet uppercase">
+            Admin · Compliance
           </p>
-          <h1 className="text-3xl font-bold" style={{ color: "#111111" }}>
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
             KYC reviews
           </h1>
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            disabled={isFetching}
-            className="mt-3 rounded-lg border border-[#111111] bg-white px-3 py-2 text-[11px] font-semibold text-[#111111] disabled:opacity-50"
-          >
-            {isFetching ? "Refreshing…" : "Refresh reviews"}
-          </button>
         </div>
-
-        <div
-          className="bg-white border rounded-lg overflow-hidden"
-          style={{ borderColor: "#E8E9EB" }}
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => void refetch()}
+          disabled={isFetching}
         >
-          <table className="w-full text-left">
-            <thead style={{ backgroundColor: "#FAFAF7" }}>
-              <tr
-                className="text-[11px] uppercase tracking-wide"
-                style={{ color: "#292B2F" }}
-              >
-                <th className="px-5 py-3">Applicant user ID</th>
-                <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3">Submitted</th>
+          <RefreshCw
+            className={`size-3.5 ${isFetching ? "animate-spin" : ""}`}
+            aria-hidden="true"
+          />
+          <span>{isFetching ? "Refreshing…" : "Refresh reviews"}</span>
+        </Button>
+      </header>
+
+      <ApiErrorNotice error={error} fallback="Unable to load KYC reviews." />
+
+      <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-xs">
+        <table className="w-full min-w-[540px] text-left text-sm">
+          <thead className="border-b border-border bg-subtle font-mono-data text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
+            <tr>
+              <th scope="col" className="px-5 py-3.5">
+                Applicant user ID
+              </th>
+              <th scope="col" className="px-5 py-3.5">
+                Status
+              </th>
+              <th scope="col" className="px-5 py-3.5">
+                Submitted
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border bg-card">
+            {isLoading ? (
+              <tr>
+                <td colSpan={3} className="px-5 py-6 text-sm text-ink-secondary">
+                  Loading KYC reviews…
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {isLoading ? (
-                <tr>
-                  <td
-                    colSpan={3}
-                    className="px-5 py-6 text-[13px] text-[#292B2F]"
-                  >
-                    Loading KYC reviews…
+            ) : items.length === 0 && !error ? (
+              <tr>
+                <td colSpan={3} className="px-5 py-8 text-sm text-ink-secondary">
+                  No KYC reviews are pending.
+                </td>
+              </tr>
+            ) : (
+              items.map((item) => (
+                <tr key={item.id}>
+                  <td className="px-5 py-4 font-mono-data text-xs text-ink">
+                    {item.applicant}
+                  </td>
+                  <td className="px-5 py-4">
+                    <Badge
+                      variant={kycStatusVariant(item.status)}
+                      className="capitalize"
+                    >
+                      {item.status}
+                    </Badge>
+                  </td>
+                  <td className="px-5 py-4 text-xs text-ink-secondary">
+                    {formatSubmittedDate(item.submittedAt)}
                   </td>
                 </tr>
-              ) : items.length === 0 && !error ? (
-                <tr>
-                  <td
-                    colSpan={3}
-                    className="px-5 py-6 text-[13px] text-[#292B2F]"
-                  >
-                    No KYC reviews are pending.
-                  </td>
-                </tr>
-              ) : (
-                items.map((item) => (
-                  <tr
-                    key={item.id}
-                    className="text-[13px] border-t"
-                    style={{ borderColor: "#E8E9EB", color: "#111111" }}
-                  >
-                    <td className="px-5 py-4 font-mono-data text-[11px]">
-                      {item.applicant}
-                    </td>
-                    <td className="px-5 py-4">
-                      <span
-                        className="px-2 py-1 rounded-full text-[11px]"
-                        style={{ backgroundColor: "#E8E9EB", color: "#111111" }}
-                      >
-                        {item.status}
-                      </span>
-                    </td>
-                    <td className="px-5 py-4" style={{ color: "#292B2F" }}>
-                      {item.submittedAt}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </main>
-    </div>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </main>
   )
 }

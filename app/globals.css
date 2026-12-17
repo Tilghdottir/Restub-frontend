@@ -1,37 +1,110 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap');
 @import 'tailwindcss';
 
+@theme inline {
+  --color-canvas: #F5F5F2;
+  --color-card: #FFFFFF;
+  --color-subtle: #ECECE8;
+  --color-border: #E2E2DD;
+  --color-border-strong: #C8C8C0;
+
+  --color-ink: #0B0C10;
+  --color-ink-secondary: #4B4F5C;
+  --color-ink-muted: #666B7A;
+
+  --color-stage: #0B0C10;
+  --color-stage-elevated: #141720;
+  --color-stage-border: #262B3A;
+  --color-stage-ink: #F8F8FA;
+  --color-stage-muted: #A1A7B8;
+
+  --color-lime: #C8FF2E;
+  --color-lime-hover: #D6FF61;
+  --color-violet: #6D28D9;
+  --color-violet-hover: #5B21B6;
+  --color-violet-soft: #F3EEFF;
+
+  --color-success: #047857;
+  --color-success-soft: #ECFDF5;
+  --color-success-border: #A7F3D0;
+  --color-success-dark: #34D399;
+
+  --color-warning: #B45309;
+  --color-warning-soft: #FFFBEB;
+  --color-warning-border: #FDE68A;
+  --color-warning-dark: #FBBF24;
+
+  --color-danger: #B91C1C;
+  --color-danger-soft: #FEF2F2;
+  --color-danger-border: #FECACA;
+  --color-danger-dark: #F87171;
+
+  --font-display: var(--font-display), system-ui, sans-serif;
+  --font-sans: var(--font-sans), system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
+}
+
 :root {
-  --background: #FAFAF7;
-  --foreground: #111111;
+  --background: #F5F5F2;
+  --foreground: #0B0C10;
   --card: #FFFFFF;
-  --card-foreground: #111111;
-  --primary: #111111;
-  --primary-foreground: #FAFAF7;
-  --secondary: #E8E9EB;
-  --secondary-foreground: #292B2F;
-  --muted: #E8E9EB;
-  --muted-foreground: #292B2F;
-  --accent: #292B2F;
-  --accent-foreground: #FAFAF7;
-  --border: #E8E9EB;
-  --ring: #292B2F;
+  --card-foreground: #0B0C10;
+  --primary: #0B0C10;
+  --primary-foreground: #F8F8FA;
+  --secondary: #ECECE8;
+  --secondary-foreground: #4B4F5C;
+  --muted: #ECECE8;
+  --muted-foreground: #666B7A;
+  --accent: #6D28D9;
+  --accent-foreground: #FFFFFF;
+  --border: #E2E2DD;
+  --ring: #6D28D9;
+  --scrollbar-thumb: #9CA0AE;
+  --scrollbar-track: transparent;
 }
 
 html {
-  font-family: 'DM Sans', system-ui, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
   background-color: var(--background);
   color: var(--foreground);
   -webkit-font-smoothing: antialiased;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+.font-display {
+  font-family: var(--font-display), system-ui, sans-serif;
 }
 
 .font-mono-data {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--font-mono), ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
 }
 
-::-webkit-scrollbar { width: 4px; height: 4px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #E8E9EB; border-radius: 2px; }
-::-webkit-scrollbar-thumb:hover { background: #292B2F; }
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+@supports not (scrollbar-color: auto) {
+  html {
+    scrollbar-width: auto;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 4px;
+  }
+}

@@ -2,9 +2,11 @@ import { NextResponse, type NextRequest } from "next/server"
 
 const protectedPrefixes = [
   "/account",
+  "/event-staff",
   "/kyc",
   "/notification",
   "/order",
+  "/organizer",
   "/payment",
   "/payout-account",
   "/refund",
@@ -27,6 +29,12 @@ function isProtectedPath(pathname: string): boolean {
   if (pathname === "/admin/login" || pathname.startsWith("/admin/login/")) {
     return false
   }
+  if (
+    pathname === "/organizer/login" ||
+    pathname.startsWith("/organizer/login/")
+  ) {
+    return false
+  }
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return true
 
   return protectedPrefixes.some(
@@ -36,9 +44,16 @@ function isProtectedPath(pathname: string): boolean {
 
 export function middleware(request: NextRequest) {
   const pathname = normalizedPathname(request)
-  if (!isProtectedPath(pathname)) return NextResponse.next()
-
   const requestHeaders = new Headers(request.headers)
+  if (!isProtectedPath(pathname)) {
+    requestHeaders.delete("x-restub-return-to")
+    return NextResponse.next({
+      request: {
+        headers: requestHeaders,
+      },
+    })
+  }
+
   const searchParams = new URLSearchParams(request.nextUrl.search)
   searchParams.delete("_rsc")
   const search = searchParams.size ? `?${searchParams}` : ""

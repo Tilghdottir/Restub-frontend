@@ -2,6 +2,8 @@
 
 import type { FormEvent } from "react"
 import Link from "next/link"
+import { AlertCircle, ArrowLeft, Lock } from "lucide-react"
+import Button from "../../../../components/ui/Button"
 import type { CheckoutIdType } from "./CheckoutIdentityDetails"
 import CheckoutContactFields from "./CheckoutContactFields"
 import CheckoutIdentityDetails from "./CheckoutIdentityDetails"
@@ -64,20 +66,19 @@ export default function CheckoutContactStep({
       <button
         type="button"
         onClick={onBack}
-        className="mb-6 flex items-center gap-1.5 text-[13px] font-medium text-[#292B2F] transition-opacity hover:opacity-70"
+        className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink-secondary transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
       >
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-          <path
-            d="M9 11L5 7L9 3"
-            stroke="currentColor"
-            strokeWidth="1.3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <ArrowLeft className="size-4" aria-hidden="true" />
         Back to review
       </button>
-      <h1 className="mb-6 text-xl font-bold text-[#111111]">Contact Details</h1>
+
+      <p className="font-mono-data text-xs font-semibold tracking-wider text-violet uppercase">
+        Step 2 of 2
+      </p>
+      <h1 className="mt-1 mb-6 font-display text-2xl font-bold tracking-tight text-ink">
+        Contact Details
+      </h1>
+
       <form onSubmit={onSubmit} className="space-y-4">
         <CheckoutContactFields
           firstName={firstName}
@@ -90,6 +91,7 @@ export default function CheckoutContactStep({
           onEmailChange={onEmailChange}
           onPhoneChange={onPhoneChange}
         />
+
         <CheckoutIdentityDetails
           authChecked={authChecked}
           isAuthenticated={isAuthenticated}
@@ -104,46 +106,44 @@ export default function CheckoutContactStep({
           onIdNumberChange={onIdNumberChange}
           onIdentityConsentChange={onIdentityConsentChange}
         />
+
         {submitError ? (
           <div
-            className="rounded-lg border px-3 py-2 text-[12px]"
-            style={{
-              backgroundColor: "#FAFAF7",
-              borderColor: "#E8E9EB",
-              color: "#292B2F",
-            }}
+            role="alert"
+            className="flex items-start gap-2.5 rounded-xl border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger"
           >
-            {submitError}
-            {accountKycRequired ? (
-              <Link
-                href="/kyc"
-                className="ml-1 font-semibold underline underline-offset-2"
-              >
-                Complete account verification
-              </Link>
-            ) : null}
+            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <div>
+              <span>{submitError}</span>
+              {accountKycRequired ? (
+                <Link
+                  href="/account/kyc"
+                  className="ml-1.5 font-semibold underline underline-offset-2"
+                >
+                  Complete account verification
+                </Link>
+              ) : null}
+            </div>
           </div>
         ) : null}
+
         {!authChecked ? (
-          <button
-            type="submit"
-            disabled={!authChecked}
-            className="w-full rounded-lg py-3 text-[14px] font-semibold disabled:opacity-60"
-            style={{ backgroundColor: "#111111", color: "#FAFAF7" }}
-          >
+          <Button type="submit" variant="primary" size="lg" fullWidth disabled>
             Checking account…
-          </button>
+          </Button>
         ) : (
-          <div className="space-y-2 text-center">
-            <button
+          <div className="space-y-2.5 pt-1 text-center">
+            <Button
               type="submit"
+              variant="primary"
+              size="lg"
+              fullWidth
               disabled={loading}
-              className="w-full rounded-lg py-3 text-[14px] font-semibold disabled:opacity-60"
-              style={{ backgroundColor: "#111111", color: "#FAFAF7" }}
             >
+              <Lock className="size-4" aria-hidden="true" />
               {loading ? "Starting checkout…" : "Continue to secure checkout"}
-            </button>
-            <p className="text-[11px] text-[#8A8D91]">
+            </Button>
+            <p className="text-xs text-ink-muted">
               You’ll continue with the payment provider selected for this
               checkout.
             </p>

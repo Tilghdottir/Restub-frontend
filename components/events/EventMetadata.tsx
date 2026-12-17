@@ -1,3 +1,4 @@
+import { Calendar, MapPin } from "lucide-react"
 import type { Event } from "../../lib/data"
 
 export default function EventMetadata({
@@ -7,39 +8,48 @@ export default function EventMetadata({
   event: Pick<Event, "date" | "time" | "venue">
   variant: "card" | "details"
 }) {
+  const dateLine = [event.date, event.time]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(" · ")
+
   if (variant === "card") {
     return (
-      <div>
-        <p className="text-[11px]" style={{ color: "#292B2F" }}>
-          {event.date} · {event.time}
-        </p>
-        <p className="text-[11px] mt-0.5" style={{ color: "#292B2F" }}>
-          {event.venue}
-        </p>
+      <div className="min-w-0 space-y-1">
+        {dateLine ? (
+          <p className="flex items-center gap-1.5 truncate font-mono-data text-[11px] text-ink-secondary">
+            <Calendar
+              className="size-3 shrink-0 text-ink-muted"
+              aria-hidden="true"
+            />
+            <span className="truncate">{dateLine}</span>
+          </p>
+        ) : null}
+        {event.venue ? (
+          <p className="flex items-center gap-1.5 truncate text-xs text-ink-secondary">
+            <MapPin
+              className="size-3 shrink-0 text-ink-muted"
+              aria-hidden="true"
+            />
+            <span className="truncate">{event.venue}</span>
+          </p>
+        ) : null}
       </div>
     )
   }
 
   return (
-    <div
-      className="grid grid-cols-3 gap-6 border-t pt-4"
-      style={{ borderColor: "#E8E9EB" }}
-    >
+    <div className="grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-3 sm:gap-6">
       {[
-        { label: "Date", value: event.date },
-        { label: "Time", value: event.time },
-        { label: "Venue", value: event.venue },
+        { label: "Date", value: event.date || "TBA" },
+        { label: "Time", value: event.time || "TBA" },
+        { label: "Venue", value: event.venue || "Online marketplace" },
       ].map(({ label, value }) => (
         <div key={label}>
-          <p
-            className="mb-1 text-[10px] font-medium uppercase tracking-wide"
-            style={{ color: "#292B2F" }}
-          >
+          <p className="mb-1 text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
             {label}
           </p>
-          <p className="text-[13px] font-medium" style={{ color: "#111111" }}>
-            {value}
-          </p>
+          <p className="font-mono-data text-sm font-medium text-ink">{value}</p>
         </div>
       ))}
     </div>

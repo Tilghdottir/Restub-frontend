@@ -1,3 +1,7 @@
+import { AlertCircle, ShieldCheck } from "lucide-react"
+import Input from "../../../../components/ui/Input"
+import Select from "../../../../components/ui/Select"
+
 export type CheckoutIdType = "bvn" | "nin"
 interface CheckoutIdOption {
   value: CheckoutIdType
@@ -5,7 +9,7 @@ interface CheckoutIdOption {
 }
 
 const ID_TYPES: CheckoutIdOption[] = [
-  { value: "nin", label: "National Identity Number" },
+  { value: "nin", label: "National Identity Number (NIN)" },
   { value: "bvn", label: "Bank Verification Number (BVN)" },
 ]
 
@@ -37,7 +41,7 @@ export default function CheckoutIdentityDetails({
   onIdentityConsentChange: (value: boolean) => void
 }) {
   if (!authChecked) {
-    return <p className="text-[13px] text-[#292B2F]">Checking account…</p>
+    return <p className="text-sm text-ink-secondary">Checking account…</p>
   }
 
   if (isAuthenticated) return null
@@ -45,150 +49,95 @@ export default function CheckoutIdentityDetails({
   return (
     <details
       open={identityRequired || undefined}
-      className="rounded-lg border bg-white p-5"
-      style={{ borderColor: "#E8E9EB" }}
+      className="rounded-2xl border border-border bg-card p-5 sm:p-6"
     >
-      <summary className="cursor-pointer text-[12px] font-semibold uppercase tracking-wide text-[#111111]">
-        Identity details {identityRequired ? "(required)" : "(if requested)"}
+      <summary className="flex cursor-pointer items-center gap-2 font-display text-xs font-bold tracking-wider text-ink uppercase">
+        <ShieldCheck className="size-4 text-violet" aria-hidden="true" />
+        <span>
+          Guest identity verification{" "}
+          {identityRequired ? "(required to continue)" : "(optional unless requested)"}
+        </span>
       </summary>
-      <p className="mt-3 mb-4 text-[13px] text-[#292B2F]">
-        Some checkout providers require guest identity verification. We will
-        request these details only if the checkout service requires them.
+      <p className="mt-3 mb-4 text-sm leading-relaxed text-ink-secondary">
+        To protect escrow payouts against fraud, some guest checkouts require a
+        one-time BVN or NIN verification check.
       </p>
-      <div className="grid gap-3 md:grid-cols-2">
-        <div className="md:col-span-2">
-          <label
-            htmlFor="id_type"
-            className="mb-1.5 block text-[12px] font-medium text-[#111111]"
-          >
-            ID Type
-          </label>
-          <div className="relative">
-            <select
-              id="id_type"
-              value={idType}
-              onChange={(event) => {
-                if (
-                  event.target.value === "bvn" ||
-                  event.target.value === "nin"
-                ) {
-                  onIdTypeChange(event.target.value)
-                }
-              }}
-              className="w-full appearance-none rounded-lg border px-4 py-2.5 pr-10 text-[14px]"
-              style={{
-                backgroundColor: "#FAFAF7",
-                borderColor: errors.id_type ? "#292B2F" : "#E8E9EB",
-                color: idType ? "#111111" : "#8A8D91",
-              }}
-            >
-              <option value="" disabled>
-                Select ID type
-              </option>
-              {ID_TYPES.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-            <svg
-              className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#111111"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
-          </div>
-          {errors.id_type && (
-            <p className="mt-1 text-[11px] text-[#292B2F]">{errors.id_type}</p>
-          )}
-        </div>
-
-        <div className="md:col-span-2">
-          <label
-            htmlFor="date_of_birth"
-            className="mb-1.5 block text-[12px] font-medium text-[#111111]"
-          >
-            Date of birth
-          </label>
-          <input
-            id="date_of_birth"
-            type="date"
-            autoComplete="bday"
-            value={dateOfBirth}
-            onChange={(event) => onDateOfBirthChange(event.target.value)}
-            className="w-full rounded-lg border px-4 py-2.5 text-[14px]"
-            style={{
-              backgroundColor: "#FAFAF7",
-              borderColor: errors.dateOfBirth ? "#292B2F" : "#E8E9EB",
-              color: "#111111",
-            }}
-          />
-          <p className="mt-1 text-[11px] text-[#292B2F]">
-            Enter the date of birth registered to your BVN or NIN.
-          </p>
-          {errors.dateOfBirth && (
-            <p className="mt-1 text-[11px] text-[#292B2F]">
-              {errors.dateOfBirth}
-            </p>
-          )}
-        </div>
-
-        <div className="md:col-span-2">
-          <label
-            htmlFor="id_number"
-            className="mb-1.5 block text-[12px] font-medium text-[#111111]"
-          >
-            ID Number
-          </label>
-          <input
-            id="id_number"
-            type="text"
-            autoComplete="off"
-            inputMode="numeric"
-            maxLength={11}
-            value={idNumber}
-            onChange={(event) => onIdNumberChange(event.target.value)}
-            className="w-full rounded-lg border px-4 py-2.5 text-[14px]"
-            style={{
-              backgroundColor: "#FAFAF7",
-              borderColor: errors.id_number ? "#292B2F" : "#E8E9EB",
-              color: "#111111",
-            }}
-          />
-          {errors.id_number && (
-            <p className="mt-1 text-[11px] text-[#292B2F]">
-              {errors.id_number}
-            </p>
-          )}
-        </div>
-
-        <label
-          className="md:col-span-2 flex items-start gap-2 text-[12px]"
-          style={{ color: "#292B2F" }}
+      <div className="grid gap-4 md:grid-cols-2">
+        <Select
+          id="id_type"
+          label="ID Type"
+          value={idType}
+          error={errors.id_type}
+          containerClassName="md:col-span-2"
+          onChange={(event) => {
+            if (
+              event.target.value === "bvn" ||
+              event.target.value === "nin"
+            ) {
+              onIdTypeChange(event.target.value)
+            }
+          }}
         >
-          <input
-            type="checkbox"
-            checked={identityConsent}
-            onChange={(event) => onIdentityConsentChange(event.target.checked)}
-            className="mt-0.5"
-          />
-          <span>
-            I consent to identity verification using these details as part of
-            this guest checkout.
-          </span>
-        </label>
-        {errors.identityConsent && (
-          <p className="md:col-span-2 text-[11px] text-[#292B2F]">
-            {errors.identityConsent}
-          </p>
-        )}
+          <option value="" disabled>
+            Select ID type
+          </option>
+          {ID_TYPES.map((item) => (
+            <option key={item.value} value={item.value}>
+              {item.label}
+            </option>
+          ))}
+        </Select>
+
+        <Input
+          id="date_of_birth"
+          label="Date of birth"
+          type="date"
+          autoComplete="bday"
+          value={dateOfBirth}
+          hint="Enter the date of birth registered to your BVN or NIN."
+          error={errors.dateOfBirth}
+          onChange={(event) => onDateOfBirthChange(event.target.value)}
+          containerClassName="md:col-span-2"
+        />
+
+        <Input
+          id="id_number"
+          label="ID Number"
+          type="text"
+          autoComplete="off"
+          inputMode="numeric"
+          maxLength={11}
+          placeholder="11-digit number"
+          value={idNumber}
+          error={errors.id_number}
+          onChange={(event) => onIdNumberChange(event.target.value)}
+          containerClassName="md:col-span-2"
+        />
+
+        <div className="md:col-span-2">
+          <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-ink-secondary">
+            <input
+              type="checkbox"
+              checked={identityConsent}
+              onChange={(event) => onIdentityConsentChange(event.target.checked)}
+              aria-invalid={errors.identityConsent ? true : undefined}
+              className="mt-0.5 size-4 accent-violet"
+            />
+            <span>
+              I consent to identity verification using these details as part of
+              this guest checkout.
+            </span>
+          </label>
+          {errors.identityConsent ? (
+            <p
+              role="alert"
+              className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-danger"
+            >
+              <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>{errors.identityConsent}</span>
+            </p>
+          ) : null}
+        </div>
       </div>
     </details>
   )

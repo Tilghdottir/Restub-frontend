@@ -53,7 +53,6 @@ function parseEventPartner(value: unknown): CatalogPartner {
 }
 
 export async function getEvents(slug: string): Promise<CatalogEvent[]> {
-  console.log(slug)
   const result = await request<unknown>(`/events/${encodeURIComponent(slug)}`)
   return expectArray(result, `events`).map((item) => parseCatalogEvent(item))
 }

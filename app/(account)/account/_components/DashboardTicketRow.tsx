@@ -1,6 +1,9 @@
 "use client"
 
 import Link from "next/link"
+import { Calendar, Lock, MapPin } from "lucide-react"
+import Badge, { type BadgeVariant } from "../../../../components/ui/Badge"
+import { buttonStyles } from "../../../../components/ui/Button"
 import type { DashboardTicketSummary } from "../../../../lib/account-data/types"
 
 export function formatAccountDate(value: string | null): string {
@@ -22,6 +25,25 @@ function statusLabel(status: DashboardTicketSummary["status"]): string {
     .split("_")
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ")
+}
+
+function statusVariant(status: DashboardTicketSummary["status"]): BadgeVariant {
+  switch (status) {
+    case "valid":
+      return "success"
+    case "listed":
+    case "transferred":
+      return "violet"
+    case "sold":
+      return "warning"
+    case "cancelled":
+    case "refunded":
+    case "invalid":
+    case "expired":
+      return "danger"
+    default:
+      return "neutral"
+  }
 }
 
 function actionLabel(action: DashboardTicketSummary["action"]): string | null {
@@ -46,14 +68,20 @@ export default function DashboardTicketRow({
 }) {
   const actionText = actionLabel(ticket.action)
   const canSell = ticket.relationship === "buyer" && ticket.status === "valid"
+  const orderHref = ticket.orderId
+    ? `/account/purchases/${encodeURIComponent(ticket.orderId)}`
+    : null
+  const showSeparateOrderSupport =
+    Boolean(orderHref) && orderHref !== ticket.actionHref
 
   return (
     <article
-      className={`rounded-lg border p-4 sm:p-5 ${
+      className={[
+        "rounded-2xl border p-4 sm:p-5",
         ticket.locked
-          ? "border-[#E8E9EB] bg-[#F0F0EE]"
-          : "border-[#E8E9EB] bg-white"
-      }`}
+          ? "border-border bg-subtle/70"
+          : "border-border bg-card",
+      ].join(" ")}
       aria-label={`${ticket.eventTitle}, ${statusLabel(ticket.status)}${
         ticket.locked ? ", ticket unavailable for use" : ""
       }`}
@@ -61,20 +89,31 @@ export default function DashboardTicketRow({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate text-[15px] font-semibold text-[#111111]">
+            <h3 className="truncate font-display text-base font-bold text-ink">
               {ticket.eventTitle}
             </h3>
             {ticket.locked ? (
-              <span className="text-[10px] uppercase tracking-wide text-[#62656A]">
+              <Badge variant="neutral">
+                <Lock className="size-3" aria-hidden="true" />
                 Locked
+              </Badge>
+            ) : null}
+          </div>
+
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-secondary">
+            <span className="inline-flex items-center gap-1.5 font-mono-data">
+              <Calendar className="size-3.5 text-ink-muted" aria-hidden="true" />
+              {formatAccountDate(ticket.eventDate)}
+            </span>
+            {ticket.venue ? (
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="size-3.5 text-ink-muted" aria-hidden="true" />
+                {ticket.venue}
               </span>
             ) : null}
           </div>
-          <p className="mt-1 text-[12px] text-[#292B2F]">
-            {formatAccountDate(ticket.eventDate)}
-            {ticket.venue ? ` · ${ticket.venue}` : ""}
-          </p>
-          <p className="mt-1 text-[12px] text-[#292B2F]">
+
+          <p className="mt-1.5 font-mono-data text-xs text-ink-muted">
             {[
               ticket.section,
               ticket.row ? `Row ${ticket.row}` : null,
@@ -84,40 +123,45 @@ export default function DashboardTicketRow({
               .join(" · ") ||
               `${ticket.quantity} ticket${ticket.quantity === 1 ? "" : "s"}`}
           </p>
+
           {ticket.attention ? (
-            <p className="mt-2 text-[12px] font-medium text-[#8A3028]">
+            <p className="mt-2 text-xs font-semibold text-danger">
               {ticket.attention}
             </p>
           ) : null}
         </div>
+
         <div className="flex flex-wrap items-center gap-3">
-          <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium capitalize text-[#111111]">
+          <Badge variant={statusVariant(ticket.status)}>
             {statusLabel(ticket.status)}
-          </span>
+          </Badge>
+
           {actionText && ticket.actionHref ? (
             <Link
               href={ticket.actionHref}
-              className="rounded-lg bg-[#111111] px-3 py-2 text-[12px] font-semibold text-[#FAFAF7]"
+              className={buttonStyles({ variant: "primary", size: "sm" })}
             >
               {actionText}
             </Link>
           ) : actionText ? (
-            <span className="text-[12px] font-medium text-[#62656A]">
+            <span className="text-xs font-medium text-ink-muted">
               {ticket.status === "sold" ? "Awaiting acceptance" : actionText}
             </span>
           ) : null}
+
           {canSell ? (
             <Link
               href="/sell"
-              className="text-[12px] font-medium underline underline-offset-2"
+              className="text-xs font-semibold text-ink underline decoration-violet underline-offset-4 hover:text-violet"
             >
               Sell
             </Link>
           ) : null}
-          {ticket.actionHref && ticket.orderId ? (
+
+          {showSeparateOrderSupport && orderHref ? (
             <Link
-              href={ticket.actionHref}
-              className="text-[12px] underline underline-offset-2"
+              href={orderHref}
+              className="text-xs font-medium text-ink-secondary underline underline-offset-4 hover:text-ink"
             >
               Order support
             </Link>

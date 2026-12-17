@@ -2,20 +2,21 @@
 
 import { skipToken } from "@reduxjs/toolkit/query"
 import { useMemo, useState } from "react"
-import AccountSidebar from "../../../../components/account/AccountSidebar"
-import ApiErrorNotice from "../../../../components/ui/ApiErrorNotice"
+import { CheckCircle2, RefreshCw } from "lucide-react"
 import AdminSummaryCard from "../../../../components/admin/AdminSummaryCard"
+import ApiErrorNotice from "../../../../components/ui/ApiErrorNotice"
+import Button from "../../../../components/ui/Button"
 import { ProtectedRoute } from "../../../../components/ui/ProtectedRoute"
-import CatalogEventDetails from "./_components/CatalogEventDetails"
-import CatalogEventList from "./_components/CatalogEventList"
-import PendingEventReviewQueue from "./_components/PendingEventReviewQueue"
 import { useAuth } from "../../../../lib/auth/useAuth"
+import type { CatalogEvent } from "../../../../lib/events/models"
 import {
   useApprovePendingEventMutation,
   useGetAdminCatalogEventsQuery,
   useGetPendingEventsQuery,
 } from "../../../../lib/events/rtk"
-import type { CatalogEvent } from "../../../../lib/events/models"
+import CatalogEventDetails from "./_components/CatalogEventDetails"
+import CatalogEventList from "./_components/CatalogEventList"
+import PendingEventReviewQueue from "./_components/PendingEventReviewQueue"
 
 function formatDate(value: string | null): string {
   if (!value) return "Date not provided"
@@ -117,14 +118,22 @@ function EventCatalogContent() {
       : skipToken,
   )
   const [approvePendingEvent, approveState] = useApprovePendingEventMutation()
+  const [approvingEventId, setApprovingEventId] = useState<string | null>(null)
   const [search, setSearch] = useState("")
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [notice, setNotice] = useState("")
 
   const approve = async (id: string) => {
-    const result = await approvePendingEvent(id)
-    if ("error" in result) return
-    setNotice("The pending event was approved.")
+    approveState.reset()
+    setNotice("")
+    setApprovingEventId(id)
+    try {
+      const result = await approvePendingEvent(id)
+      if ("error" in result) return
+      setNotice("The pending event was approved.")
+    } finally {
+      setApprovingEventId(null)
+    }
   }
 
   const filteredEvents = useMemo(() => {
@@ -147,119 +156,119 @@ function EventCatalogContent() {
   const partnerCount = new Set(events.map((event) => event.partnerSlug)).size
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: "#FAFAF7" }}>
-      <AccountSidebar />
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:ml-64 lg:px-8 lg:py-8">
-        <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="mb-2 text-[11px] font-medium uppercase tracking-widest text-[#292B2F]">
-              Admin · Event operations
-            </p>
-            <h1 className="text-3xl font-bold text-[#111111]">Event catalog</h1>
-            <p className="mt-2 text-[13px] text-[#292B2F]">
-              Browse the live partner event catalog from the backend.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            disabled={isFetching}
-            className="w-fit rounded-lg border border-[#111111] bg-white px-3 py-2 text-[11px] font-semibold text-[#111111] disabled:opacity-50"
-          >
-            {isFetching ? "Refreshing…" : "Refresh catalog"}
-          </button>
-        </header>
-
-        <div
-          role="status"
-          className="mb-6 rounded-lg border border-[#E8E9EB] bg-white px-4 py-3 text-[13px] text-[#292B2F]"
-        >
-          Catalog details are live. Users with event-management permission can
-          review and approve pending partner events below.
-        </div>
-
-        <ApiErrorNotice
-          error={error}
-          fallback="Unable to load the live event catalog."
-        />
-        <ApiErrorNotice
-          error={pendingError}
-          fallback="Unable to load pending events."
-        />
-        <ApiErrorNotice
-          error={approveState.error}
-          fallback="Unable to approve the pending event."
-        />
-        {notice && (
-          <p
-            role="status"
-            className="mb-5 rounded-lg border border-[#E8E9EB] bg-white px-4 py-3 text-[13px] text-[#111111]"
-          >
-            {notice}
+    <main className="space-y-6">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="font-mono-data text-xs font-semibold tracking-wider text-violet uppercase">
+            Admin · Event operations
           </p>
-        )}
-
-        {canManageEvents ? (
-          <PendingEventReviewQueue
-            events={pendingPage?.items ?? []}
-            isLoading={pendingLoading}
-            isFetching={pendingFetching}
-            hasError={Boolean(pendingError)}
-            isApproving={approveState.isLoading}
-            hasMore={pendingPage?.hasMore ?? false}
-            nextCursor={pendingPage?.nextCursor ?? null}
-            canGoPrevious={pendingCursorHistory.length > 1}
-            formatDate={formatDate}
-            safeExternalUrl={safeExternalUrl}
-            onRefresh={() => void refreshPending()}
-            onApprove={(id) => void approve(id)}
-            onPrevious={() =>
-              setPendingCursorHistory((history) =>
-                history.length > 1 ? history.slice(0, -1) : history,
-              )
-            }
-            onNext={() => {
-              if (pendingPage?.nextCursor) {
-                setPendingCursorHistory((history) => [
-                  ...history,
-                  pendingPage.nextCursor ?? undefined,
-                ])
-              }
-            }}
-          />
-        ) : null}
-
-        <section
-          className="mb-6 grid gap-3 sm:grid-cols-2"
-          aria-label="Catalog summary"
-        >
-          <AdminSummaryCard label="Partner events" value={events.length} />
-          <AdminSummaryCard label="Catalog partners" value={partnerCount} />
-        </section>
-
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(300px,0.85fr)_minmax(0,1.4fr)]">
-          <CatalogEventList
-            events={events}
-            filteredEvents={filteredEvents}
-            selectedId={selected?.id ?? null}
-            search={search}
-            isLoading={isLoading}
-            onSearchChange={setSearch}
-            onSelect={setSelectedId}
-            formatDate={formatDate}
-            getEventDate={getEventDate}
-            isPotentialDuplicate={isPotentialDuplicate}
-          />
-          <CatalogEventDetails
-            selected={selected}
-            duplicates={duplicates}
-            isLoading={isLoading}
-            formatDate={formatDate}
-            getEventDate={getEventDate}
-            safeExternalUrl={safeExternalUrl}
-          />
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            Event catalog
+          </h1>
+          <p className="mt-1.5 text-sm text-ink-secondary">
+            Browse the live partner catalog and review pending partner event
+            submissions.
+          </p>
         </div>
-      </main>
-    </div>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => void refetch()}
+          disabled={isFetching}
+          className="w-fit"
+        >
+          <RefreshCw
+            className={`size-3.5 ${isFetching ? "animate-spin" : ""}`}
+            aria-hidden="true"
+          />
+          <span>{isFetching ? "Refreshing…" : "Refresh catalog"}</span>
+        </Button>
+      </header>
+
+      <ApiErrorNotice
+        error={error}
+        fallback="Unable to load the live event catalog."
+      />
+      <ApiErrorNotice
+        error={pendingError}
+        fallback="Unable to load pending events."
+      />
+      <ApiErrorNotice
+        error={approveState.error}
+        fallback="Unable to approve the pending event."
+      />
+
+      {notice ? (
+        <p
+          role="status"
+          className="flex items-center gap-2 rounded-xl border border-success-border bg-success-soft px-4 py-3 text-sm font-medium text-success"
+        >
+          <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+          <span>{notice}</span>
+        </p>
+      ) : null}
+
+      {canManageEvents ? (
+        <PendingEventReviewQueue
+          events={pendingPage?.items ?? []}
+          isLoading={pendingLoading}
+          isFetching={pendingFetching}
+          hasError={Boolean(pendingError)}
+          isApproving={approveState.isLoading}
+          approvingEventId={approvingEventId}
+          hasMore={pendingPage?.hasMore ?? false}
+          nextCursor={pendingPage?.nextCursor ?? null}
+          canGoPrevious={pendingCursorHistory.length > 1}
+          formatDate={formatDate}
+          safeExternalUrl={safeExternalUrl}
+          onRefresh={() => void refreshPending()}
+          onApprove={(id) => void approve(id)}
+          onPrevious={() =>
+            setPendingCursorHistory((history) =>
+              history.length > 1 ? history.slice(0, -1) : history,
+            )
+          }
+          onNext={() => {
+            if (pendingPage?.nextCursor) {
+              setPendingCursorHistory((history) => [
+                ...history,
+                pendingPage.nextCursor ?? undefined,
+              ])
+            }
+          }}
+        />
+      ) : null}
+
+      <section
+        className="grid gap-4 sm:grid-cols-2"
+        aria-label="Catalog summary"
+      >
+        <AdminSummaryCard label="Partner events" value={events.length} />
+        <AdminSummaryCard label="Catalog partners" value={partnerCount} />
+      </section>
+
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(300px,0.85fr)_minmax(0,1.4fr)]">
+        <CatalogEventList
+          events={events}
+          filteredEvents={filteredEvents}
+          selectedId={selected?.id ?? null}
+          search={search}
+          isLoading={isLoading}
+          onSearchChange={setSearch}
+          onSelect={setSelectedId}
+          formatDate={formatDate}
+          getEventDate={getEventDate}
+          isPotentialDuplicate={isPotentialDuplicate}
+        />
+        <CatalogEventDetails
+          selected={selected}
+          duplicates={duplicates}
+          isLoading={isLoading}
+          formatDate={formatDate}
+          getEventDate={getEventDate}
+          safeExternalUrl={safeExternalUrl}
+        />
+      </div>
+    </main>
   )
 }

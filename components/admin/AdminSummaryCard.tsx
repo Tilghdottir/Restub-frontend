@@ -1,3 +1,5 @@
+import { Skeleton } from "../ui/Skeleton"
+
 export default function AdminSummaryCard({
   label,
   value,
@@ -13,25 +15,29 @@ export default function AdminSummaryCard({
 }) {
   return (
     <div
-      className={`rounded-lg border border-[#E8E9EB] bg-white ${
+      className={`rounded-2xl border border-border bg-card shadow-xs ${
         large ? "p-5" : "p-4"
       }`}
     >
-      <p className="text-[11px] font-medium uppercase tracking-wide text-[#292B2F]">
+      <p className="font-mono-data text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
         {label}
       </p>
-      <p
-        role={loading ? "status" : undefined}
-        className={`font-mono-data font-bold text-[#111111] ${
-          large ? "mt-3 text-3xl" : "mt-2 text-2xl font-semibold"
-        }`}
-      >
-        {loading
-          ? "Loading…"
-          : unavailable || value === undefined
-            ? "Unavailable"
-            : value}
-      </p>
+      {loading ? (
+        <div className={large ? "mt-3" : "mt-2"}>
+          <span role="status" className="sr-only">
+            Loading…
+          </span>
+          <Skeleton className={large ? "h-9 w-24" : "h-8 w-20"} />
+        </div>
+      ) : (
+        <p
+          className={`font-mono-data font-bold text-ink ${
+            large ? "mt-3 text-3xl" : "mt-2 text-2xl"
+          } ${unavailable || value === undefined ? "text-base font-medium text-ink-muted" : ""}`}
+        >
+          {unavailable || value === undefined ? "Unavailable" : value}
+        </p>
+      )}
     </div>
   )
 }

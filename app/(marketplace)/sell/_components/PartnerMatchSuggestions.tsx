@@ -1,3 +1,4 @@
+import { AlertCircle, CheckCircle2, RefreshCw } from "lucide-react"
 import type { CatalogPartner } from "../../../../lib/events/models"
 
 export default function PartnerMatchSuggestions({
@@ -23,7 +24,7 @@ export default function PartnerMatchSuggestions({
 }) {
   if (isSearching) {
     return (
-      <p className="text-[12px] text-[#62656A]" role="status">
+      <p className="text-xs text-ink-secondary" role="status">
         Checking existing partners…
       </p>
     )
@@ -31,15 +32,17 @@ export default function PartnerMatchSuggestions({
 
   if (hasSearchError) {
     return (
-      <div className="space-y-2">
-        <p className="text-[12px] text-[#A03B32]" role="alert">
-          Could not check the partner catalog. Retry before continuing.
+      <div className="space-y-2 rounded-xl border border-danger-border bg-danger-soft p-3 text-danger">
+        <p className="flex items-center gap-1.5 text-xs font-medium" role="alert">
+          <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>Could not check the partner catalog. Retry before continuing.</span>
         </p>
         <button
           type="button"
           onClick={onRetry}
-          className="text-[12px] font-medium underline text-[#111111]"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
         >
+          <RefreshCw className="size-3" aria-hidden="true" />
           Retry partner search
         </button>
       </div>
@@ -50,18 +53,19 @@ export default function PartnerMatchSuggestions({
 
   if (matches.length === 0) {
     return (
-      <p className="text-[12px] text-[#22633D]" role="status">
-        No close matches found. You can continue with a new partner.
+      <p
+        className="flex items-center gap-1.5 text-xs font-medium text-success"
+        role="status"
+      >
+        <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
+        <span>No close matches found. You can continue with a new partner.</span>
       </p>
     )
   }
 
   return (
-    <div
-      className="rounded-lg border p-3"
-      style={{ borderColor: "#EAD9A8", backgroundColor: "#FFF8E7" }}
-    >
-      <p className="mb-2 text-[12px] font-medium text-[#6A5318]">
+    <div className="rounded-xl border border-warning-border bg-warning-soft p-3.5 text-warning">
+      <p className="mb-2.5 text-xs font-semibold">
         These existing partners may match:
       </p>
       <div className="space-y-2">
@@ -70,14 +74,13 @@ export default function PartnerMatchSuggestions({
             key={partner.id}
             type="button"
             onClick={() => onSelect(partner)}
-            className="block w-full rounded-md border bg-white px-3 py-2 text-left"
-            style={{ borderColor: "#E8E9EB" }}
+            className="block w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-left transition-colors hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
           >
-            <span className="block text-[12px] font-semibold text-[#111111]">
+            <span className="block text-xs font-semibold text-ink">
               {partner.name}
             </span>
             {partner.websiteUrl ? (
-              <span className="block text-[11px] text-[#62656A]">
+              <span className="block font-mono-data text-[11px] text-ink-muted">
                 {partner.websiteUrl}
               </span>
             ) : null}
@@ -87,12 +90,12 @@ export default function PartnerMatchSuggestions({
       <button
         type="button"
         onClick={onConfirmNew}
-        className="mt-3 text-[11px] font-medium underline text-[#6A5318]"
+        className="mt-3 text-xs font-semibold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
       >
         None of these match; use a different partner
       </button>
       {confirmedNewPartner ? (
-        <p className="mt-2 text-[11px] text-[#6A5318]">
+        <p className="mt-2 text-xs">
           We’ll still prevent creating a likely duplicate on the server.
         </p>
       ) : null}

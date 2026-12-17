@@ -25,7 +25,8 @@ const ALLOWED_PREFIXES = new Set([
   "payout-accounts",
   "refunds",
   "tickets",
-  "users",
+  "organizers",
+  "organizer-events",
 ])
 const FORWARD_REQUEST_HEADERS = [
   "accept",

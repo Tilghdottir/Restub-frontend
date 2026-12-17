@@ -1,12 +1,19 @@
 "use client"
 
 import Link from "next/link"
-import AccountPageShell from "../../../../components/account/AccountPageShell"
+import { Plus } from "lucide-react"
+import SellerPageShell from "../../../../components/account/SellerPageShell"
+import { buttonStyles } from "../../../../components/ui/Button"
 import { useGetDashboardTicketsQuery } from "../../../../lib/account-data/rtk"
 import type { DashboardTicketSummary } from "../../../../lib/account-data/types"
 import { useGetMyListingsQuery } from "../../../../lib/listings/rtk"
 import MyListingInventory from "./_components/MyListingInventory"
 import MyListingSales from "./_components/MyListingSales"
+import AccountActionRequired from "../_components/AccountActionRequired"
+import DashboardMoneyDetails from "../_components/DashboardMoneyDetails"
+import DashboardPayoutSummary from "../_components/DashboardPayoutSummary"
+import { useGetPayoutAccountsQuery } from "../../../../lib/payouts/rtk"
+import { useGetSellerEarningsQuery } from "../../../../lib/payments/rtk"
 
 function hasSellerOrder(
   ticket: DashboardTicketSummary,
@@ -30,20 +37,41 @@ export default function MyListingsPage() {
       tickets.filter(hasSellerOrder).map((ticket) => [ticket.orderId, ticket]),
     ).values(),
   ]
+  const sellerTickets = tickets.filter(
+    (ticket) => ticket.relationship === "seller",
+  )
+  const sellerActions = sellerTickets.filter((ticket) => ticket.attention)
+  const {
+    data: earnings,
+    error: earningsError,
+    isLoading: earningsLoading,
+  } = useGetSellerEarningsQuery()
+  const { data: payoutAccounts = [], error: payoutsError } =
+    useGetPayoutAccountsQuery()
+  const payoutStatus =
+    earnings?.payoutAccountStatus ?? payoutAccounts[0]?.status ?? null
+  const currencies = earnings?.currencies ?? []
 
   return (
-    <AccountPageShell
+    <SellerPageShell
       eyebrow="Seller workspace"
       title="My listings and sales"
       headerAction={
         <Link
           href="/sell"
-          className="rounded-lg bg-[#111111] px-4 py-2.5 text-[12px] font-semibold text-[#FAFAF7]"
+          className={buttonStyles({ variant: "primary", size: "sm" })}
         >
+          <Plus className="size-4" aria-hidden="true" />
           List tickets
         </Link>
       }
     >
+      <AccountActionRequired
+        items={sellerActions}
+        payoutBlocked={
+          payoutStatus === "failed" || payoutStatus === "suspended"
+        }
+      />
       <MyListingInventory
         listings={listings}
         error={listingsError}
@@ -54,6 +82,20 @@ export default function MyListingsPage() {
         error={ticketsError}
         isLoading={ticketsLoading}
       />
-    </AccountPageShell>
+      <section className="mt-10 grid items-start gap-4 lg:grid-cols-2">
+        <DashboardPayoutSummary
+          currencies={currencies}
+          payoutStatus={payoutStatus}
+          isLoading={earningsLoading}
+          earningsError={earningsError}
+          payoutsError={payoutsError}
+        />
+        <DashboardMoneyDetails
+          currencies={currencies}
+          earningsLoading={earningsLoading}
+          earningsError={earningsError}
+        />
+      </section>
+    </SellerPageShell>
   )
 }

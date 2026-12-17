@@ -1,3 +1,4 @@
+import { Check, ChevronRight, Lock } from "lucide-react"
 import BrandLogo from "../../../../components/ui/BrandLogo"
 
 export default function CheckoutProgressHeader({
@@ -7,45 +8,72 @@ export default function CheckoutProgressHeader({
   step: number
   steps: readonly string[]
 }) {
+  const visibleSteps = steps.slice(0, 2)
+
   return (
-    <header className="border-b bg-white" style={{ borderColor: "#E8E9EB" }}>
-      <div className="mx-auto flex h-14 max-w-4xl items-center gap-4 px-6">
-        <BrandLogo width={120} height={28} />
-        {step < 3 ? (
-          <>
-            <span
-              className="mx-2 h-4 w-px"
-              style={{ backgroundColor: "#E8E9EB" }}
-            />
-            <div className="flex items-center gap-3">
-              {steps.slice(0, 2).map((label, index) => (
-                <div key={label} className="flex items-center gap-2">
-                  <div
-                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold transition-colors"
-                    style={
-                      index <= step
-                        ? { backgroundColor: "#111111", color: "#FAFAF7" }
-                        : { backgroundColor: "#E8E9EB", color: "#292B2F" }
-                    }
-                  >
-                    {index < step ? "✓" : index + 1}
-                  </div>
-                  <span
-                    className="hidden text-[12px] font-medium sm:inline"
-                    style={{ color: index <= step ? "#111111" : "#292B2F" }}
-                  >
-                    {label}
-                  </span>
-                  {index < 2 ? (
-                    <span className="mx-1 hidden text-[#E8E9EB] sm:inline">
-                      ›
-                    </span>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          </>
-        ) : null}
+    <header className="sticky top-0 z-30 border-b border-border bg-white/95 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="flex items-center gap-4">
+          <BrandLogo height={26} />
+          {step < 2 ? (
+            <>
+              <span aria-hidden="true" className="h-5 w-px bg-border" />
+              <nav aria-label="Checkout progress">
+                <ol className="flex items-center gap-2 sm:gap-3">
+                  {visibleSteps.map((label, index) => {
+                    const completed = index < step
+                    const current = index === step
+                    return (
+                      <li
+                        key={label}
+                        aria-current={current ? "step" : undefined}
+                        className="flex items-center gap-2"
+                      >
+                        <span
+                          className={[
+                            "flex size-6 shrink-0 items-center justify-center rounded-full font-mono-data text-[11px] font-bold transition-colors",
+                            completed
+                              ? "bg-success text-white"
+                              : current
+                                ? "bg-ink text-lime"
+                                : "border border-border bg-subtle text-ink-muted",
+                          ].join(" ")}
+                        >
+                          {completed ? (
+                            <Check className="size-3.5" aria-hidden="true" />
+                          ) : (
+                            index + 1
+                          )}
+                        </span>
+                        <span
+                          className={[
+                            "hidden text-xs font-semibold sm:inline",
+                            current || completed
+                              ? "text-ink"
+                              : "text-ink-muted",
+                          ].join(" ")}
+                        >
+                          {label}
+                        </span>
+                        {index < visibleSteps.length - 1 ? (
+                          <ChevronRight
+                            className="hidden size-3.5 text-ink-muted sm:inline"
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                      </li>
+                    )
+                  })}
+                </ol>
+              </nav>
+            </>
+          ) : null}
+        </div>
+
+        <div className="inline-flex items-center gap-1.5 font-mono-data text-[11px] font-medium text-ink-secondary">
+          <Lock className="size-3.5 text-success" aria-hidden="true" />
+          <span className="hidden sm:inline">Secure checkout</span>
+        </div>
       </div>
     </header>
   )
