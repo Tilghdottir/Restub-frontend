@@ -16,6 +16,7 @@ ENV PATH="$PNPM_HOME:$PATH"
 ENV NEXT_TELEMETRY_DISABLED=1
 
 WORKDIR /app
+RUN corepack enable
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 
